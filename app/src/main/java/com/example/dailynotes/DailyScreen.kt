@@ -1,40 +1,33 @@
 package com.example.dailynotes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
 fun DailyScreen(modifier: Modifier = Modifier) {
-    var blocks by remember {
-        mutableStateOf(
-            listOf(
-                Block(id = 1, title = "Morning"),
-                Block(id = 2, title = "Evening")
-            )
-        )
-    }
-    var allItems by remember {
-        mutableStateOf(
-            listOf(
-                Item(id = 1, blockId = 1, text = "Drink water", lastDone = LocalDate.now()),
-                Item(id = 2, blockId = 1, text = "Touch grass", lastDone = null),
-                Item(id = 3, blockId = 2, text = "Read a book", lastDone = null)
-            )
-        )
-    }
-    var openBlockId by remember { mutableStateOf<Int?>(null) }
-    var showInactive by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val dao = remember { AppDatabase.get(context).blockDao() }
+    val scope = rememberCoroutineScope()
+
+    val blocks by remember { dao.getBlocks(BlockTab.DAILY) }.collectAsState(initial = emptyList())
+    val allItems by remember { dao.getItems() }.collectAsState(initial = emptyList())
+
+    var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showInactive by rememberSaveable { mutableStateOf(false) }
 
     fun setDone(item: Item, isChecked: Boolean) {
         val newLastDone = if (isChecked) LocalDate.now() else null
-        allItems = allItems.map {
-            if (it.id == item.id) it.copy(lastDone = newLastDone) else it
-        }
+        scope.launch { dao.updateItem(item.copy(lastDone = newLastDone)) }
     }
 
     val openBlock = blocks.find { it.id == openBlockId }
@@ -46,8 +39,7 @@ fun DailyScreen(modifier: Modifier = Modifier) {
             showInactive = showInactive,
             onShowInactiveChange = { showInactive = it },
             onAddBlock = { title ->
-                val newId = (blocks.maxOfOrNull { it.id } ?: 0) + 1
-                blocks = blocks + Block(id = newId, title = title)
+                scope.launch { dao.addBlock(Block(title = title)) }
             },
             onOpenBlock = { block -> openBlockId = block.id },
             onDoneChange = { item, isChecked -> setDone(item, isChecked) },
@@ -59,24 +51,17 @@ fun DailyScreen(modifier: Modifier = Modifier) {
             blockItems = allItems.filter { it.blockId == openBlock.id },
             onBack = { openBlockId = null },
             onAddItem = { text ->
-                val newId = (allItems.maxOfOrNull { it.id } ?: 0) + 1
-                allItems = allItems + Item(
-                    id = newId,
-                    blockId = openBlock.id,
-                    text = text,
-                    lastDone = null
-                )
+                scope.launch { dao.addItem(Item(blockId = openBlock.id, text = text)) }
             },
             onDoneChange = { item, isChecked -> setDone(item, isChecked) },
-            onDeleteItem = { item -> allItems = allItems.filter { it.id != item.id } },
+            onDeleteItem = { item ->
+                scope.launch { dao.deleteItem(item) }
+            },
             onActiveChange = { isActive ->
-                blocks = blocks.map {
-                    if (it.id == openBlock.id) it.copy(isActive = isActive) else it
-                }
+                scope.launch { dao.updateBlock(openBlock.copy(isActive = isActive)) }
             },
             onDeleteBlock = {
-                allItems = allItems.filter { it.blockId != openBlock.id }
-                blocks = blocks.filter { it.id != openBlock.id }
+                scope.launch { dao.deleteBlock(openBlock) }
                 openBlockId = null
             },
             modifier = modifier
