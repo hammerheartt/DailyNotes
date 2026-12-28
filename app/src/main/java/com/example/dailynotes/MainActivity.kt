@@ -8,9 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,30 +62,65 @@ fun DailyScreen(modifier: Modifier = Modifier) {
         )
     }
 
+    var newTitle by remember { mutableStateOf("") }
+
     Column(modifier = modifier) {
-        for (task in tasks) {
-            TaskRow(
-                title = task.title,
-                done = task.lastDone == LocalDate.now(),
-                onDoneChange = { isChecked ->
-                    val newLastDone = if (isChecked) LocalDate.now() else null
-                    tasks = tasks.map {
-                        if (it.id == task.id) it.copy(lastDone = newLastDone) else it
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = newTitle,
+                onValueChange = { newTitle = it },
+                label = { Text("New task") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = {
+                    val title = newTitle.trim()
+                    if (title.isNotEmpty()) {
+                        val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
+                        tasks = tasks + DailyTask(id = newId, title = title, lastDone = null)
+                        newTitle = ""
                     }
                 }
-            )
+            ) {
+                Text("Add")
+            }
+        }
+
+        LazyColumn {
+            items(tasks, key = { it.id }) { task ->
+                TaskRow(
+                    title = task.title,
+                    done = task.lastDone == LocalDate.now(),
+                    onDoneChange = { isChecked ->
+                        val newLastDone = if (isChecked) LocalDate.now() else null
+                        tasks = tasks.map {
+                            if (it.id == task.id) it.copy(lastDone = newLastDone) else it
+                        }
+                    },
+                    onDelete = { tasks = tasks.filter { it.id != task.id } }
+                )
+            }
         }
     }
 }
 
 @Composable
-fun TaskRow(title: String, done: Boolean, onDoneChange: (Boolean) -> Unit) {
+fun TaskRow(
+    title: String,
+    done: Boolean,
+    onDoneChange: (Boolean) -> Unit,
+    onDelete: () -> Unit
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             checked = done,
             onCheckedChange = onDoneChange
         )
-        Text(text = title)
+        Text(text = title, modifier = Modifier.weight(1f))
+        TextButton(onClick = onDelete) {
+            Text("Delete")
+        }
     }
 }
 
