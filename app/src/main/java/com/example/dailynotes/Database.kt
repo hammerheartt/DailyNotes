@@ -1,0 +1,72 @@
+package com.example.dailynotes
+
+import android.content.Context
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Dao
+import androidx.room3.Database
+import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.room3.Update
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+@Dao
+interface BlockDao {
+    @Query("SELECT * FROM Block WHERE tab = :tab ORDER BY id")
+    fun getBlocks(tab: BlockTab): Flow<List<Block>>
+
+    @Query("SELECT * FROM Item ORDER BY id")
+    fun getItems(): Flow<List<Item>>
+
+    @Insert
+    suspend fun addBlock(block: Block)
+
+    @Update
+    suspend fun updateBlock(block: Block)
+
+    @Delete
+    suspend fun deleteBlock(block: Block)
+
+    @Insert
+    suspend fun addItem(item: Item)
+
+    @Update
+    suspend fun updateItem(item: Item)
+
+    @Delete
+    suspend fun deleteItem(item: Item)
+}
+
+class DateConverter {
+    @ColumnTypeConverter
+    fun dateToText(date: LocalDate?): String? = date?.toString()
+
+    @ColumnTypeConverter
+    fun textToDate(text: String?): LocalDate? = text?.let { LocalDate.parse(it) }
+}
+
+@Database(entities = [Block::class, Item::class], version = 1, exportSchema = false)
+@ColumnTypeConverters(DateConverter::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun blockDao(): BlockDao
+
+    companion object {
+        private var instance: AppDatabase? = null
+
+        @Synchronized
+        fun get(context: Context): AppDatabase {
+            return instance ?: Room.databaseBuilder<AppDatabase>(
+                context.applicationContext,
+                "dailynotes.db"
+            )
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+                .also { instance = it }
+        }
+    }
+}
