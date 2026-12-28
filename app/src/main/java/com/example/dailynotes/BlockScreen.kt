@@ -1,0 +1,82 @@
+package com.example.dailynotes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+
+@Composable
+fun BlockScreen(
+    block: Block,
+    blockItems: List<Item>,
+    onBack: () -> Unit,
+    onAddItem: (String) -> Unit,
+    onDoneChange: (Item, Boolean) -> Unit,
+    onDeleteItem: (Item) -> Unit,
+    onActiveChange: (Boolean) -> Unit,
+    onDeleteBlock: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var askDelete by remember { mutableStateOf(false) }
+
+    BackHandler { onBack() }
+
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) {
+                Text("Back")
+            }
+            Text(text = block.title, modifier = Modifier.weight(1f))
+        }
+
+        Row {
+            TextButton(onClick = { onActiveChange(!block.isActive) }) {
+                Text(if (block.isActive) "Make inactive" else "Make active")
+            }
+            TextButton(onClick = { askDelete = true }) {
+                Text("Delete block")
+            }
+        }
+
+        AddRow(label = "New item", maxLength = MAX_ITEM_TEXT_LENGTH, onAdd = onAddItem)
+
+        LazyColumn {
+            items(blockItems, key = { it.id }) { item ->
+                ItemRow(
+                    item = item,
+                    onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
+                    onDelete = { onDeleteItem(item) }
+                )
+            }
+        }
+    }
+
+    if (askDelete) {
+        AlertDialog(
+            onDismissRequest = { askDelete = false },
+            title = { Text("Are you sure?") },
+            text = { Text("This deletes \"${block.title}\" and all its items.") },
+            confirmButton = {
+                TextButton(onClick = onDeleteBlock) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askDelete = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
