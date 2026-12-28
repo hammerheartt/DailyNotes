@@ -5,11 +5,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.dailynotes.ui.theme.DailyNotesTheme
@@ -41,10 +48,15 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun TaskRow(title: String, done: Boolean) {
-    val row = if (done) String.format("[x] %s", title) else String.format("[ ] %s", title);
-    Text(
-        text = row
-    )
+    var isDone by remember { mutableStateOf(done) }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = isDone,
+            onCheckedChange = { isDone = it }
+        )
+        Text(text = title)
+    }
 }
 
 @Preview(showBackground = true)
