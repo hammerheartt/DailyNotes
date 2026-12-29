@@ -33,6 +33,15 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AddItemActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DailyNotes.Dialog"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
         <receiver
             android:name=".BlockWidgetReceiver"
             android:exported="true">

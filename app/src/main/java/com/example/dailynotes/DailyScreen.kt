@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -43,10 +44,17 @@ fun DailyScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    fun save(change: suspend () -> Unit) {
+        scope.launch {
+            change()
+            BlockWidget().updateAll(context)
+        }
+    }
+
     fun setDone(item: Item, isChecked: Boolean) {
         today = LocalDate.now()
         val newLastDone = if (isChecked) today else null
-        scope.launch { dao.updateItem(item.copy(lastDone = newLastDone)) }
+        save { dao.setLastDone(item.id, newLastDone) }
     }
 
     val openBlock = blocks.find { it.id == openBlockId }
@@ -59,7 +67,7 @@ fun DailyScreen(modifier: Modifier = Modifier) {
             showInactive = showInactive,
             onShowInactiveChange = { showInactive = it },
             onAddBlock = { title ->
-                scope.launch { dao.addBlock(Block(title = title)) }
+                save { dao.addBlock(Block(title = title)) }
             },
             onOpenBlock = { block -> openBlockId = block.id },
             onDoneChange = { item, isChecked -> setDone(item, isChecked) },
@@ -72,17 +80,17 @@ fun DailyScreen(modifier: Modifier = Modifier) {
             today = today,
             onBack = { openBlockId = null },
             onAddItem = { text ->
-                scope.launch { dao.addItem(Item(blockId = openBlock.id, text = text)) }
+                save { dao.addItem(Item(blockId = openBlock.id, text = text)) }
             },
             onDoneChange = { item, isChecked -> setDone(item, isChecked) },
             onDeleteItem = { item ->
-                scope.launch { dao.deleteItem(item) }
+                save { dao.deleteItem(item) }
             },
             onActiveChange = { isActive ->
-                scope.launch { dao.updateBlock(openBlock.copy(isActive = isActive)) }
+                save { dao.updateBlock(openBlock.copy(isActive = isActive)) }
             },
             onDeleteBlock = {
-                scope.launch { dao.deleteBlock(openBlock) }
+                save { dao.deleteBlock(openBlock) }
                 openBlockId = null
             },
             modifier = modifier

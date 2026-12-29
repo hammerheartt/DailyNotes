@@ -35,8 +35,8 @@ interface BlockDao {
     @Insert
     suspend fun addItem(item: Item)
 
-    @Update
-    suspend fun updateItem(item: Item)
+    @Query("UPDATE Item SET lastDone = :lastDone WHERE id = :itemId")
+    suspend fun setLastDone(itemId: Int, lastDone: LocalDate?)
 
     @Delete
     suspend fun deleteItem(item: Item)

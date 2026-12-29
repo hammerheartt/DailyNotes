@@ -8,26 +8,40 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import java.time.LocalDate
 
 @Composable
-fun AddRow(label: String, maxLength: Int, onAdd: (String) -> Unit) {
+fun AddRow(
+    label: String,
+    maxLength: Int,
+    onAdd: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    autoFocus: Boolean = false
+) {
     var newText by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    LaunchedEffect(Unit) {
+        if (autoFocus) focusRequester.requestFocus()
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         TextField(
             value = newText,
             onValueChange = { newText = it.take(maxLength) },
             label = { Text(label) },
             singleLine = true,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).focusRequester(focusRequester)
         )
         Button(
             onClick = {

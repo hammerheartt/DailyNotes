@@ -7,29 +7,45 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.ToggleableStateKey
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.currentState
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 val WIDGET_BLOCK_ID = intPreferencesKey("blockId")
+val ITEM_ID = ActionParameters.Key<Int>("itemId")
+val BLOCK_ID = ActionParameters.Key<Int>("blockId")
+val NEW_IS_DONE = ActionParameters.Key<Boolean>("newIsDone")
 
 class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = BlockWidget()
@@ -57,44 +73,129 @@ class BlockWidget : GlanceAppWidget() {
     }
 }
 
+class ToggleItemAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        val itemId = parameters[ITEM_ID] ?: return
+        // The checkbox sends its new state itself. The space around it sends NEW_IS_DONE.
+        val isChecked = parameters[ToggleableStateKey] ?: parameters[NEW_IS_DONE] ?: return
+        val lastDone = if (isChecked) LocalDate.now() else null
+
+        AppDatabase.get(context).blockDao().setLastDone(itemId, lastDone)
+        BlockWidget().updateAll(context)
+    }
+}
+
 @Composable
 fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
-    val textStyle = TextStyle(color = GlanceTheme.colors.onSurface)
+    val message = when {
+        block == null -> "This block was deleted."
+        !block.isActive -> "This block is not active."
+        blockItems.isEmpty() -> "No items yet."
+        else -> null
+    }
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(GlanceTheme.colors.widgetBackground)
-            .padding(12.dp)
+            .clickable(actionStartActivity<MainActivity>())
     ) {
-        Text(
-            text = block?.title ?: "Block not found",
-            style = textStyle,
-            maxLines = 1,
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-                .clickable(actionStartActivity<MainActivity>())
+        WidgetHeader(
+            title = block?.title ?: "DailyNotes",
+            counter = if (message == null) {
+                "${blockItems.count { it.isDoneOn(today) }}/${blockItems.size}"
+            } else {
+                ""
+            },
+            addToBlockId = block?.takeIf { it.isActive }?.id
         )
 
-        if (block == null) {
-            Text(text = "It was deleted.", style = textStyle)
-        } else if (!block.isActive) {
-            Text(text = "This block is not active.", style = textStyle)
-        } else if (blockItems.isEmpty()) {
-            Text(text = "No items yet.", style = textStyle)
+        if (message != null) {
+            Text(
+                text = message,
+                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant),
+                modifier = GlanceModifier.padding(horizontal = 16.dp)
+            )
         } else {
-            LazyColumn {
-                items(blockItems, itemId = { it.id.toLong() }) { item ->
-                    CheckBox(
-                        checked = item.isDoneOn(today),
-                        onCheckedChange = null,
-                        text = item.text,
-                        style = textStyle,
-                        modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp)
-                    )
+            LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                items(blockItems.sortedBy { it.isDoneOn(today) }, itemId = { it.id.toLong() }) { item ->
+                    WidgetItemRow(item = item, isDone = item.isDoneOn(today))
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun WidgetHeader(title: String, counter: String, addToBlockId: Int?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)
+            .clickable(actionStartActivity<MainActivity>())
+    ) {
+        Text(
+            text = title,
+            maxLines = 1,
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurface,
+                fontWeight = FontWeight.Bold
+            ),
+            modifier = GlanceModifier.defaultWeight().padding(vertical = 12.dp)
+        )
+        Text(
+            text = counter,
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant)
+        )
+        if (addToBlockId != null) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_add),
+                contentDescription = "Add item",
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
+                modifier = GlanceModifier
+                    .size(48.dp)
+                    .padding(12.dp)
+                    .clickable(
+                        actionStartActivity<AddItemActivity>(
+                            actionParametersOf(BLOCK_ID to addToBlockId)
+                        )
+                    )
+            )
+        }
+    }
+}
+
+@Composable
+fun WidgetItemRow(item: Item, isDone: Boolean) {
+    val textColor = if (isDone) GlanceTheme.colors.outline else GlanceTheme.colors.onSurface
+    val toggle = actionRunCallback<ToggleItemAction>(
+        actionParametersOf(ITEM_ID to item.id, NEW_IS_DONE to !isDone)
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clickable(actionStartActivity<MainActivity>())
+    ) {
+        Row(
+            modifier = GlanceModifier
+                .padding(top = 6.dp, end = 48.dp, bottom = 6.dp)
+                .clickable(toggle)
+        ) {
+            CheckBox(
+                checked = isDone,
+                onCheckedChange = toggle,
+                text = item.text,
+                style = TextStyle(color = textColor),
+                maxLines = 2
+            )
         }
     }
 }

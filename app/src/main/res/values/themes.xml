@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="Theme.DailyNotes" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.DailyNotes.Dialog" parent="android:Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+
+    <!-- Glance uses this style for lists in widgets. Here the scrollbar stays visible. -->
+    <style name="Glance.AppWidget.List" parent="" tools:override="true">
+        <item name="android:fadeScrollbars">false</item>
+    </style>
 </resources>
