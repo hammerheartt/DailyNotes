@@ -1,6 +1,8 @@
 package com.example.dailynotes
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
@@ -47,12 +50,47 @@ val ITEM_ID = ActionParameters.Key<Int>("itemId")
 val BLOCK_ID = ActionParameters.Key<Int>("blockId")
 val NEW_IS_DONE = ActionParameters.Key<Boolean>("newIsDone")
 
+/** The date the widgets are drawn for. A flow, so a widget that is already in memory sees a new day. */
+private val widgetToday = MutableStateFlow(LocalDate.now())
+
+/** Call this after every change, and when a new day may have started. */
+suspend fun redrawWidgets(context: Context) {
+    widgetToday.value = LocalDate.now()
+    BlockWidget().updateAll(context)
+}
+
 class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = BlockWidget()
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            runMidnightWorkNow(context)
+        }
+    }
+
+    /** Android calls this when a widget is placed, after a phone restart and after an app update. */
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        scheduleMidnightWork(context)
+    }
+
+    /** Android calls this when the last widget is removed. */
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        cancelMidnightWork(context)
+    }
 }
 
 class BlockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        widgetToday.value = LocalDate.now()
         val dao = AppDatabase.get(context).blockDao()
         val firstBlocks = dao.getBlocks(BlockTab.DAILY).first()
         val firstItems = dao.getItems().first()
@@ -61,12 +99,13 @@ class BlockWidget : GlanceAppWidget() {
             val blockId = currentState(WIDGET_BLOCK_ID)
             val blocks by remember { dao.getBlocks(BlockTab.DAILY) }.collectAsState(firstBlocks)
             val allItems by remember { dao.getItems() }.collectAsState(firstItems)
+            val today by widgetToday.collectAsState()
 
             GlanceTheme {
                 WidgetContent(
                     block = blocks.find { it.id == blockId },
                     blockItems = allItems.filter { it.blockId == blockId },
-                    today = LocalDate.now()
+                    today = today
                 )
             }
         }
@@ -85,7 +124,7 @@ class ToggleItemAction : ActionCallback {
         val lastDone = if (isChecked) LocalDate.now() else null
 
         AppDatabase.get(context).blockDao().setLastDone(itemId, lastDone)
-        BlockWidget().updateAll(context)
+        redrawWidgets(context)
     }
 }
 

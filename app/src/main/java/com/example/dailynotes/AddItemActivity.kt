@@ -8,7 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import kotlinx.coroutines.launch
@@ -43,7 +42,7 @@ class AddItemActivity : ComponentActivity() {
         lifecycleScope.launch {
             AppDatabase.get(this@AddItemActivity).blockDao()
                 .addItem(Item(blockId = blockId, text = text))
-            BlockWidget().updateAll(this@AddItemActivity)
+            redrawWidgets(this@AddItemActivity)
             finish()
         }
     }

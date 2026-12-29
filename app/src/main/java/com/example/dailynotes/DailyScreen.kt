@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -44,10 +43,15 @@ fun DailyScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // Runs when the app starts and every time the day changes.
+    LaunchedEffect(today) {
+        redrawWidgets(context)
+    }
+
     fun save(change: suspend () -> Unit) {
         scope.launch {
             change()
-            BlockWidget().updateAll(context)
+            redrawWidgets(context)
         }
     }
 
