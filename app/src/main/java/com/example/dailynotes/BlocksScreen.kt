@@ -26,6 +26,7 @@ const val PREVIEW_ITEM_COUNT = 3
 
 @Composable
 fun BlocksScreen(
+    tab: BlockTab,
     blocks: List<Block>,
     allItems: List<Item>,
     today: LocalDate,
@@ -55,21 +56,23 @@ fun BlocksScreen(
             modifier = Modifier.weight(1f)
         )
 
-        InactiveBar(
-            count = inactiveBlocks.size,
-            isOpen = showInactive,
-            onClick = { onShowInactiveChange(!showInactive) }
-        )
-
-        if (showInactive) {
-            BlockGrid(
-                blocks = inactiveBlocks,
-                allItems = allItems,
-                today = today,
-                onOpenBlock = onOpenBlock,
-                onDoneChange = onDoneChange,
-                modifier = Modifier.weight(1f)
+        if (tab == BlockTab.DAILY) {
+            InactiveBar(
+                count = inactiveBlocks.size,
+                isOpen = showInactive,
+                onClick = { onShowInactiveChange(!showInactive) }
             )
+
+            if (showInactive) {
+                BlockGrid(
+                    blocks = inactiveBlocks,
+                    allItems = allItems,
+                    today = today,
+                    onOpenBlock = onOpenBlock,
+                    onDoneChange = onDoneChange,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -93,7 +96,7 @@ fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
                     contentDescription = if (isOpen) "Hide" else "Show",
                     modifier = Modifier
                         .padding(horizontal = 12.dp)
-                        .rotate(if (isOpen) 180f else 0f)
+                        .rotate(if (isOpen) 0f else 180f)
                 )
             }
         }
@@ -127,7 +130,7 @@ fun BlockGrid(
                 for (item in blockItems.take(PREVIEW_ITEM_COUNT)) {
                     ItemRow(
                         item = item,
-                        today = today,
+                        isDone = block.isDone(item, today),
                         onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                         maxLines = 1
                     )

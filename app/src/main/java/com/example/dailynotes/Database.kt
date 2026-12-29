@@ -17,6 +17,9 @@ import java.time.LocalDate
 
 @Dao
 interface BlockDao {
+    @Query("SELECT * FROM Block ORDER BY id")
+    fun getAllBlocks(): Flow<List<Block>>
+
     @Query("SELECT * FROM Block WHERE tab = :tab ORDER BY id")
     fun getBlocks(tab: BlockTab): Flow<List<Block>>
 

@@ -43,8 +43,10 @@ fun BlockScreen(
         }
 
         Row {
-            TextButton(onClick = { onActiveChange(!block.isActive) }) {
-                Text(if (block.isActive) "Make inactive" else "Make active")
+            if (block.tab == BlockTab.DAILY) {
+                TextButton(onClick = { onActiveChange(!block.isActive) }) {
+                    Text(if (block.isActive) "Make inactive" else "Make active")
+                }
             }
             TextButton(onClick = { askDelete = true }) {
                 Text("Delete block")
@@ -57,7 +59,7 @@ fun BlockScreen(
             items(blockItems, key = { it.id }) { item ->
                 ItemRow(
                     item = item,
-                    today = today,
+                    isDone = block.isDone(item, today),
                     onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                     onDelete = { onDeleteItem(item) }
                 )

@@ -17,7 +17,13 @@ data class Block(
     val title: String,
     val tab: BlockTab = BlockTab.DAILY,
     val isActive: Boolean = true
-)
+) {
+    /** Daily ticks count only for one day. General ticks stay until they are removed. */
+    fun isDone(item: Item, today: LocalDate): Boolean = when (tab) {
+        BlockTab.DAILY -> item.isDoneOn(today)
+        BlockTab.GENERAL -> item.lastDone != null
+    }
+}
 
 @Entity(
     foreignKeys = [

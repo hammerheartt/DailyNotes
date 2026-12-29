@@ -23,7 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 
 @Composable
 fun AddRow(
@@ -74,13 +73,11 @@ fun AddRow(
 @Composable
 fun ItemRow(
     item: Item,
-    today: LocalDate,
+    isDone: Boolean,
     onDoneChange: (Boolean) -> Unit,
     onDelete: (() -> Unit)? = null,
     maxLines: Int = Int.MAX_VALUE
 ) {
-    val isDone = item.isDoneOn(today)
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // No ripple, and a plain icon instead of Checkbox, because Checkbox always animates.
