@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import java.time.LocalDate
 
 @Composable
 fun AddRow(label: String, maxLength: Int, onAdd: (String) -> Unit) {
@@ -45,16 +46,19 @@ fun AddRow(label: String, maxLength: Int, onAdd: (String) -> Unit) {
 @Composable
 fun ItemRow(
     item: Item,
+    today: LocalDate,
     onDoneChange: (Boolean) -> Unit,
     onDelete: (() -> Unit)? = null,
     maxLines: Int = Int.MAX_VALUE
 ) {
+    val isDone = item.isDoneOn(today)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clickable { onDoneChange(!item.isDone) }
+        modifier = Modifier.clickable { onDoneChange(!isDone) }
     ) {
         Checkbox(
-            checked = item.isDone,
+            checked = isDone,
             onCheckedChange = onDoneChange
         )
         Text(

@@ -1,6 +1,7 @@
 package com.example.dailynotes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,8 +11,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun DailyScreen(modifier: Modifier = Modifier) {
@@ -25,8 +31,21 @@ fun DailyScreen(modifier: Modifier = Modifier) {
     var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showInactive by rememberSaveable { mutableStateOf(false) }
 
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                today = LocalDate.now()
+                delay(1.minutes)
+            }
+        }
+    }
+
     fun setDone(item: Item, isChecked: Boolean) {
-        val newLastDone = if (isChecked) LocalDate.now() else null
+        today = LocalDate.now()
+        val newLastDone = if (isChecked) today else null
         scope.launch { dao.updateItem(item.copy(lastDone = newLastDone)) }
     }
 
@@ -36,6 +55,7 @@ fun DailyScreen(modifier: Modifier = Modifier) {
         BlocksScreen(
             blocks = blocks,
             allItems = allItems,
+            today = today,
             showInactive = showInactive,
             onShowInactiveChange = { showInactive = it },
             onAddBlock = { title ->
@@ -49,6 +69,7 @@ fun DailyScreen(modifier: Modifier = Modifier) {
         BlockScreen(
             block = openBlock,
             blockItems = allItems.filter { it.blockId == openBlock.id },
+            today = today,
             onBack = { openBlockId = null },
             onAddItem = { text ->
                 scope.launch { dao.addItem(Item(blockId = openBlock.id, text = text)) }

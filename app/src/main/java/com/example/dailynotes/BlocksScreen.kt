@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 
 const val PREVIEW_ITEM_COUNT = 3
 
@@ -27,6 +28,7 @@ const val PREVIEW_ITEM_COUNT = 3
 fun BlocksScreen(
     blocks: List<Block>,
     allItems: List<Item>,
+    today: LocalDate,
     showInactive: Boolean,
     onShowInactiveChange: (Boolean) -> Unit,
     onAddBlock: (String) -> Unit,
@@ -42,6 +44,7 @@ fun BlocksScreen(
         BlockGrid(
             blocks = activeBlocks,
             allItems = allItems,
+            today = today,
             onOpenBlock = onOpenBlock,
             onDoneChange = onDoneChange,
             modifier = Modifier.weight(1f)
@@ -57,6 +60,7 @@ fun BlocksScreen(
             BlockGrid(
                 blocks = inactiveBlocks,
                 allItems = allItems,
+                today = today,
                 onOpenBlock = onOpenBlock,
                 onDoneChange = onDoneChange,
                 modifier = Modifier.weight(1f)
@@ -95,6 +99,7 @@ fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
 fun BlockGrid(
     blocks: List<Block>,
     allItems: List<Item>,
+    today: LocalDate,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -117,6 +122,7 @@ fun BlockGrid(
                 for (item in blockItems.take(PREVIEW_ITEM_COUNT)) {
                     ItemRow(
                         item = item,
+                        today = today,
                         onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                         maxLines = 1
                     )

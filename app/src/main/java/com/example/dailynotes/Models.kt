@@ -36,6 +36,5 @@ data class Item(
     val text: String,
     val lastDone: LocalDate? = null
 ) {
-    val isDone: Boolean
-        get() = lastDone == LocalDate.now()
+    fun isDoneOn(today: LocalDate): Boolean = lastDone == today
 }

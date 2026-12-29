@@ -15,11 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import java.time.LocalDate
 
 @Composable
 fun BlockScreen(
     block: Block,
     blockItems: List<Item>,
+    today: LocalDate,
     onBack: () -> Unit,
     onAddItem: (String) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
@@ -55,6 +57,7 @@ fun BlockScreen(
             items(blockItems, key = { it.id }) { item ->
                 ItemRow(
                     item = item,
+                    today = today,
                     onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                     onDelete = { onDeleteItem(item) }
                 )
