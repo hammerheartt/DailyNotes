@@ -5,13 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import kotlinx.coroutines.launch
 
+/** Small window that Android opens when a widget is placed. */
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,10 +47,9 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        enableEdgeToEdge()
         setContent {
             DailyNotesTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Surface(shape = MaterialTheme.shapes.large) {
                     ChooseBlockScreen(
                         onChoose = { block ->
                             lifecycleScope.launch {
@@ -58,7 +58,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                 finish()
                             }
                         },
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.fillMaxWidth().padding(12.dp)
                     )
                 }
             }
@@ -88,7 +88,8 @@ fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) 
             },
             modifier = Modifier.padding(12.dp)
         )
-        LazyColumn {
+        // fill = false: a short list keeps the window small, a long one scrolls.
+        LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
             for (tab in BlockTab.entries) {
                 val tabBlocks = activeBlocks.filter { it.tab == tab }
                 if (tabBlocks.isNotEmpty()) {
