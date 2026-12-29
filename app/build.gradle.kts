@@ -22,9 +22,10 @@ android {
 
     buildTypes {
         release {
+            // For my own phone only. Google Play will need a real key, kept outside the project.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

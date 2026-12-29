@@ -3,6 +3,7 @@ package com.example.dailynotes
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -112,6 +113,8 @@ class BlockWidget : GlanceAppWidget() {
     }
 }
 
+/** Glance creates this class by its name, so the release build must not remove its constructor. */
+@Keep
 class ToggleItemAction : ActionCallback {
     override suspend fun onAction(
         context: Context,

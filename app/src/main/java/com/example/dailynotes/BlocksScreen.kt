@@ -39,7 +39,12 @@ fun BlocksScreen(
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
 
     Column(modifier = modifier) {
-        AddRow(label = "New block", maxLength = MAX_BLOCK_TITLE_LENGTH, onAdd = onAddBlock)
+        AddRow(
+            label = "New block",
+            maxLength = MAX_BLOCK_TITLE_LENGTH,
+            onAdd = onAddBlock,
+            isTaken = { name -> blocks.any { it.title.equals(name, ignoreCase = true) } }
+        )
 
         BlockGrid(
             blocks = activeBlocks,
