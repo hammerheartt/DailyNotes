@@ -20,9 +20,6 @@ interface BlockDao {
     @Query("SELECT * FROM Block ORDER BY id")
     fun getAllBlocks(): Flow<List<Block>>
 
-    @Query("SELECT * FROM Block WHERE tab = :tab ORDER BY id")
-    fun getBlocks(tab: BlockTab): Flow<List<Block>>
-
     @Query("SELECT * FROM Item ORDER BY id")
     fun getItems(): Flow<List<Item>>
 
@@ -32,11 +29,17 @@ interface BlockDao {
     @Update
     suspend fun updateBlock(block: Block)
 
+    @Query("UPDATE Block SET title = :title WHERE id = :blockId")
+    suspend fun renameBlock(blockId: Int, title: String)
+
     @Delete
     suspend fun deleteBlock(block: Block)
 
     @Insert
     suspend fun addItem(item: Item)
+
+    @Query("UPDATE Item SET text = :text WHERE id = :itemId")
+    suspend fun renameItem(itemId: Int, text: String)
 
     @Query("UPDATE Item SET lastDone = :lastDone WHERE id = :itemId")
     suspend fun setLastDone(itemId: Int, lastDone: LocalDate?)

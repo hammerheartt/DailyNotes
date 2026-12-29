@@ -115,8 +115,15 @@ fun MainScreen() {
                     save { dao.addItem(Item(blockId = openBlock.id, text = text)) }
                 },
                 onDoneChange = { item, isChecked -> setDone(item, isChecked) },
+                onRenameItem = { item, newText ->
+                    save { dao.renameItem(item.id, newText) }
+                },
                 onDeleteItem = { item ->
                     save { dao.deleteItem(item) }
+                },
+                isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
+                onRenameBlock = { newTitle ->
+                    save { dao.renameBlock(openBlock.id, newTitle) }
                 },
                 onActiveChange = { isActive ->
                     save { dao.updateBlock(openBlock.copy(isActive = isActive)) }
@@ -138,13 +145,13 @@ fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit) {
             selected = selected == BlockTab.DAILY,
             onClick = { onSelect(BlockTab.DAILY) },
             icon = { Icon(painterResource(R.drawable.ic_daily), contentDescription = null) },
-            label = { Text("Daily") }
+            label = { Text(BlockTab.DAILY.label) }
         )
         NavigationBarItem(
             selected = selected == BlockTab.GENERAL,
             onClick = { onSelect(BlockTab.GENERAL) },
             icon = { Icon(painterResource(R.drawable.ic_general), contentDescription = null) },
-            label = { Text("General") }
+            label = { Text(BlockTab.GENERAL.label) }
         )
     }
 }

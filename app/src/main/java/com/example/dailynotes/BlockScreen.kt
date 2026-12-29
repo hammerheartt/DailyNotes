@@ -25,12 +25,17 @@ fun BlockScreen(
     onBack: () -> Unit,
     onAddItem: (String) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
+    onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
+    isTitleTaken: (String) -> Boolean,
+    onRenameBlock: (String) -> Unit,
     onActiveChange: (Boolean) -> Unit,
     onDeleteBlock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var askDelete by remember { mutableStateOf(false) }
+    var renameBlock by remember { mutableStateOf(false) }
+    var editedItem by remember { mutableStateOf<Item?>(null) }
 
     BackHandler { onBack() }
 
@@ -43,17 +48,20 @@ fun BlockScreen(
         }
 
         Row {
+            TextButton(onClick = { renameBlock = true }) {
+                Text("Rename")
+            }
             if (block.tab == BlockTab.DAILY) {
                 TextButton(onClick = { onActiveChange(!block.isActive) }) {
-                    Text(if (block.isActive) "Make inactive" else "Make active")
+                    Text(if (block.isActive) "Pause" else "Resume")
                 }
             }
             TextButton(onClick = { askDelete = true }) {
-                Text("Delete block")
+                Text("Delete list")
             }
         }
 
-        AddRow(label = "New item", maxLength = MAX_ITEM_TEXT_LENGTH, onAdd = onAddItem)
+        AddRow(label = "New task", maxLength = MAX_ITEM_TEXT_LENGTH, onAdd = onAddItem)
 
         LazyColumn {
             items(blockItems, key = { it.id }) { item ->
@@ -61,17 +69,39 @@ fun BlockScreen(
                     item = item,
                     isDone = block.isDone(item, today),
                     onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
+                    onEdit = { editedItem = item },
                     onDelete = { onDeleteItem(item) }
                 )
             }
         }
     }
 
+    if (renameBlock) {
+        RenameDialog(
+            title = "Rename list",
+            currentName = block.title,
+            maxLength = MAX_BLOCK_TITLE_LENGTH,
+            onRename = onRenameBlock,
+            onClose = { renameBlock = false },
+            isTaken = isTitleTaken
+        )
+    }
+
+    editedItem?.let { item ->
+        RenameDialog(
+            title = "Edit task",
+            currentName = item.text,
+            maxLength = MAX_ITEM_TEXT_LENGTH,
+            onRename = { newText -> onRenameItem(item, newText) },
+            onClose = { editedItem = null }
+        )
+    }
+
     if (askDelete) {
         AlertDialog(
             onDismissRequest = { askDelete = false },
             title = { Text("Are you sure?") },
-            text = { Text("This deletes \"${block.title}\" and all its items.") },
+            text = { Text("This deletes \"${block.title}\" and all its tasks.") },
             confirmButton = {
                 TextButton(onClick = onDeleteBlock) {
                     Text("Delete")

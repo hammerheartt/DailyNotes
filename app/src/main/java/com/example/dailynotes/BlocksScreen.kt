@@ -41,10 +41,10 @@ fun BlocksScreen(
 
     Column(modifier = modifier) {
         AddRow(
-            label = "New block",
+            label = "New list",
             maxLength = MAX_BLOCK_TITLE_LENGTH,
             onAdd = onAddBlock,
-            isTaken = { name -> blocks.any { it.title.equals(name, ignoreCase = true) } }
+            isTaken = { name -> blocks.hasTitle(name, tab) }
         )
 
         BlockGrid(
@@ -89,7 +89,7 @@ fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text(text = "Not active ($count)", modifier = Modifier.weight(1f))
+            Text(text = "Paused ($count)", modifier = Modifier.weight(1f))
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_down),

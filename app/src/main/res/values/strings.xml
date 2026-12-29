@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">DailyNotes</string>
-    <string name="widget_description">Shows one of your Daily blocks</string>
+    <string name="app_name">Better Notes</string>
+    <string name="widget_description">Shows one of your lists</string>
 </resources>

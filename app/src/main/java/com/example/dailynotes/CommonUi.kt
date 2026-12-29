@@ -3,6 +3,11 @@ package com.example.dailynotes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,10 +76,65 @@ fun AddRow(
 }
 
 @Composable
+fun RenameDialog(
+    title: String,
+    currentName: String,
+    maxLength: Int,
+    onRename: (String) -> Unit,
+    onClose: () -> Unit,
+    isTaken: (String) -> Boolean = { false }
+) {
+    val field = rememberTextFieldState(currentName)
+    val newName = field.text.toString().trim()
+    val showTaken = isTaken(newName)
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            TextField(
+                state = field,
+                inputTransformation = InputTransformation.maxLength(maxLength),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                isError = showTaken,
+                supportingText = if (showTaken) {
+                    { Text("This name already exists") }
+                } else {
+                    null
+                },
+                modifier = Modifier.focusRequester(focusRequester)
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = newName.isNotEmpty() && !showTaken,
+                onClick = {
+                    onRename(newName)
+                    onClose()
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
 fun ItemRow(
     item: Item,
     isDone: Boolean,
     onDoneChange: (Boolean) -> Unit,
+    onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     maxLines: Int = Int.MAX_VALUE
 ) {
@@ -105,6 +165,11 @@ fun ItemRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        if (onEdit != null) {
+            TextButton(onClick = onEdit) {
+                Text("Edit")
+            }
+        }
         if (onDelete != null) {
             TextButton(onClick = onDelete) {
                 Text("Delete")

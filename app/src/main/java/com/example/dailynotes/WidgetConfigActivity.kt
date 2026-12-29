@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -75,22 +76,34 @@ class WidgetConfigActivity : ComponentActivity() {
 fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val dao = remember { AppDatabase.get(context).blockDao() }
-    val blocks by remember { dao.getBlocks(BlockTab.DAILY) }.collectAsState(initial = emptyList())
+    val blocks by remember { dao.getAllBlocks() }.collectAsState(initial = emptyList())
     val activeBlocks = blocks.filter { it.isActive }
 
     Column(modifier = modifier) {
         Text(
             text = if (activeBlocks.isEmpty()) {
-                "No active blocks. Add one in the app first."
+                "No lists to show. Add one in the app first."
             } else {
-                "Which block should the widget show?"
+                "Which list should the widget show?"
             },
             modifier = Modifier.padding(12.dp)
         )
         LazyColumn {
-            items(activeBlocks, key = { it.id }) { block ->
-                TextButton(onClick = { onChoose(block) }) {
-                    Text(block.title)
+            for (tab in BlockTab.entries) {
+                val tabBlocks = activeBlocks.filter { it.tab == tab }
+                if (tabBlocks.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = tab.label,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                    items(tabBlocks, key = { it.id }) { block ->
+                        TextButton(onClick = { onChoose(block) }) {
+                            Text(block.title)
+                        }
+                    }
                 }
             }
         }

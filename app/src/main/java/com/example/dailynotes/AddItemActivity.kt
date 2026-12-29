@@ -27,7 +27,7 @@ class AddItemActivity : ComponentActivity() {
             DailyNotesTheme {
                 Surface(shape = MaterialTheme.shapes.large) {
                     AddRow(
-                        label = "New item",
+                        label = "New task",
                         maxLength = MAX_ITEM_TEXT_LENGTH,
                         onAdd = { text -> addItem(blockId, text) },
                         modifier = Modifier.padding(12.dp),

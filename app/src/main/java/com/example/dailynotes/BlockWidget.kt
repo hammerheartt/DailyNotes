@@ -3,6 +3,7 @@ package com.example.dailynotes
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,6 +17,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
@@ -93,12 +96,12 @@ class BlockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         widgetToday.value = LocalDate.now()
         val dao = AppDatabase.get(context).blockDao()
-        val firstBlocks = dao.getBlocks(BlockTab.DAILY).first()
+        val firstBlocks = dao.getAllBlocks().first()
         val firstItems = dao.getItems().first()
 
         provideContent {
             val blockId = currentState(WIDGET_BLOCK_ID)
-            val blocks by remember { dao.getBlocks(BlockTab.DAILY) }.collectAsState(firstBlocks)
+            val blocks by remember { dao.getAllBlocks() }.collectAsState(firstBlocks)
             val allItems by remember { dao.getItems() }.collectAsState(firstItems)
             val today by widgetToday.collectAsState()
 
@@ -133,10 +136,12 @@ class ToggleItemAction : ActionCallback {
 
 @Composable
 fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
+    fun isDone(item: Item) = block != null && block.isDone(item, today)
+
     val message = when {
-        block == null -> "This block was deleted."
-        !block.isActive -> "This block is not active."
-        blockItems.isEmpty() -> "No items yet."
+        block == null -> "This list was deleted."
+        !block.isActive -> "This list is paused."
+        blockItems.isEmpty() -> "No tasks yet."
         else -> null
     }
 
@@ -147,13 +152,12 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
             .clickable(actionStartActivity<MainActivity>())
     ) {
         WidgetHeader(
-            title = block?.title ?: "DailyNotes",
+            block = block,
             counter = if (message == null) {
-                "${blockItems.count { it.isDoneOn(today) }}/${blockItems.size}"
+                "${blockItems.count { isDone(it) }}/${blockItems.size}"
             } else {
                 ""
-            },
-            addToBlockId = block?.takeIf { it.isActive }?.id
+            }
         )
 
         if (message != null) {
@@ -164,8 +168,8 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
             )
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(blockItems.sortedBy { it.isDoneOn(today) }, itemId = { it.id.toLong() }) { item ->
-                    WidgetItemRow(item = item, isDone = item.isDoneOn(today))
+                items(blockItems.sortedBy { isDone(it) }, itemId = { it.id.toLong() }) { item ->
+                    WidgetItemRow(item = item, isDone = isDone(item))
                 }
             }
         }
@@ -173,7 +177,7 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
 }
 
 @Composable
-fun WidgetHeader(title: String, counter: String, addToBlockId: Int?) {
+fun WidgetHeader(block: Block?, counter: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = GlanceModifier
@@ -182,7 +186,7 @@ fun WidgetHeader(title: String, counter: String, addToBlockId: Int?) {
             .clickable(actionStartActivity<MainActivity>())
     ) {
         Text(
-            text = title,
+            text = block?.title ?: LocalContext.current.getString(R.string.app_name),
             maxLines = 1,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
@@ -194,22 +198,36 @@ fun WidgetHeader(title: String, counter: String, addToBlockId: Int?) {
             text = counter,
             style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant)
         )
-        if (addToBlockId != null) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_add),
-                contentDescription = "Add item",
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
-                modifier = GlanceModifier
-                    .size(48.dp)
-                    .padding(12.dp)
-                    .clickable(
-                        actionStartActivity<AddItemActivity>(
-                            actionParametersOf(BLOCK_ID to addToBlockId)
-                        )
-                    )
+        if (block != null) {
+            val blockId = actionParametersOf(BLOCK_ID to block.id)
+            if (block.isActive) {
+                HeaderIcon(
+                    icon = R.drawable.ic_add,
+                    description = "Add task",
+                    onClick = actionStartActivity<AddItemActivity>(blockId)
+                )
+            }
+            HeaderIcon(
+                icon = R.drawable.ic_settings,
+                description = "Settings",
+                onClick = actionStartActivity<WidgetSettingsActivity>(blockId)
             )
         }
     }
+}
+
+@Composable
+fun HeaderIcon(@DrawableRes icon: Int, description: String, onClick: Action) {
+    Image(
+        provider = ImageProvider(icon),
+        contentDescription = description,
+        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+        // The icon is 18dp. The padding around it can be tapped too.
+        modifier = GlanceModifier
+            .size(width = 34.dp, height = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 15.dp)
+            .clickable(onClick)
+    )
 }
 
 @Composable

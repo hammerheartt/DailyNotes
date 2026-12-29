@@ -9,7 +9,8 @@ import java.time.LocalDate
 const val MAX_BLOCK_TITLE_LENGTH = 30
 const val MAX_ITEM_TEXT_LENGTH = 100
 
-enum class BlockTab { DAILY, GENERAL }
+/** label is the name on the screen. The database stores DAILY and GENERAL, so don't rename those. */
+enum class BlockTab(val label: String) { DAILY("Daily"), GENERAL("General") }
 
 @Entity
 data class Block(
@@ -20,7 +21,7 @@ data class Block(
 ) {
     /** Daily ticks count only for one day. General ticks stay until they are removed. */
     fun isDone(item: Item, today: LocalDate): Boolean = when (tab) {
-        BlockTab.DAILY -> item.isDoneOn(today)
+        BlockTab.DAILY -> item.lastDone == today
         BlockTab.GENERAL -> item.lastDone != null
     }
 }
@@ -41,6 +42,8 @@ data class Item(
     val blockId: Int,
     val text: String,
     val lastDone: LocalDate? = null
-) {
-    fun isDoneOn(today: LocalDate): Boolean = lastDone == today
-}
+)
+
+/** Block names are unique inside a tab. When renaming, exceptId is the block that gets the new name. */
+fun List<Block>.hasTitle(title: String, tab: BlockTab, exceptId: Int? = null): Boolean =
+    any { it.tab == tab && it.id != exceptId && it.title.equals(title, ignoreCase = true) }
