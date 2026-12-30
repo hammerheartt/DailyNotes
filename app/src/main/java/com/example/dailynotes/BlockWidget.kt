@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -38,8 +39,10 @@ import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
@@ -49,6 +52,7 @@ import androidx.glance.unit.ColorProvider
 import com.example.dailynotes.ui.theme.BrightGrey
 import com.example.dailynotes.ui.theme.DarkGrey
 import com.example.dailynotes.ui.theme.DimGrey
+import com.example.dailynotes.ui.theme.MediumGrey
 import com.example.dailynotes.ui.theme.SoftGrey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -170,9 +174,14 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
                 modifier = GlanceModifier.padding(horizontal = 16.dp)
             )
         } else {
+            val sortedItems = blockItems.sortedBy { isDone(it) }
             LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(blockItems.sortedBy { isDone(it) }, itemId = { it.id.toLong() }) { item ->
-                    WidgetItemRow(item = item, isDone = isDone(item))
+                items(sortedItems, itemId = { it.id.toLong() }) { item ->
+                    WidgetItemRow(
+                        item = item,
+                        isDone = isDone(item),
+                        showLine = item != sortedItems.last()
+                    )
                 }
             }
         }
@@ -193,13 +202,15 @@ fun WidgetHeader(block: Block?, counter: String) {
             maxLines = 1,
             style = TextStyle(
                 color = ColorProvider(BrightGrey),
-                fontWeight = FontWeight.Bold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
             ),
             modifier = GlanceModifier.defaultWeight().padding(vertical = 12.dp)
         )
         Text(
             text = counter,
-            style = TextStyle(color = ColorProvider(SoftGrey))
+            style = TextStyle(color = ColorProvider(SoftGrey), fontSize = 13.sp),
+            modifier = GlanceModifier.padding(horizontal = 4.dp)
         )
         if (block != null) {
             val blockId = actionParametersOf(BLOCK_ID to block.id)
@@ -234,14 +245,13 @@ fun HeaderIcon(@DrawableRes icon: Int, description: String, onClick: Action) {
 }
 
 @Composable
-fun WidgetItemRow(item: Item, isDone: Boolean) {
+fun WidgetItemRow(item: Item, isDone: Boolean, showLine: Boolean) {
     val textColor = if (isDone) DimGrey else BrightGrey
     val toggle = actionRunCallback<ToggleItemAction>(
         actionParametersOf(ITEM_ID to item.id, NEW_IS_DONE to !isDone)
     )
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
         modifier = GlanceModifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
@@ -263,6 +273,9 @@ fun WidgetItemRow(item: Item, isDone: Boolean) {
                 ),
                 maxLines = 2
             )
+        }
+        if (showLine) {
+            Spacer(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(MediumGrey))
         }
     }
 }
