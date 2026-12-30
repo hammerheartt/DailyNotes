@@ -1,0 +1,89 @@
+package com.example.dailynotes.data
+
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/** Uses a database in memory, so it never touches the real lists on the phone. */
+@RunWith(AndroidJUnit4::class)
+class BlockDaoTest {
+    private lateinit var database: AppDatabase
+    private lateinit var dao: BlockDao
+
+    private val first = Block(id = 1, title = "First", updatedAt = 20)
+    private val second = Block(id = 2, title = "Second", updatedAt = 10)
+    private val task = Item(id = 1, blockId = 2, text = "Task")
+
+    // Before and After run around every single test, so each one starts with the same data.
+    @Before
+    fun openDatabase() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = Room.inMemoryDatabaseBuilder<AppDatabase>(context)
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+        dao = database.blockDao()
+        dao.replaceEverything(listOf(first, second), listOf(task))
+    }
+
+    @After
+    fun closeDatabase() = database.close()
+
+    private suspend fun titles() = dao.getAllBlocks().first().map { it.title }
+
+    @Test
+    fun everyChangeMovesTheListToTheTop() = runBlocking {
+        val changes = listOf<suspend () -> Unit>(
+            { dao.renameBlock(2, "Second") },
+            { dao.setActive(2, false) },
+            { dao.setNote(2, "Text") },
+            { dao.addItem(Item(blockId = 2, text = "New")) },
+            { dao.renameItem(task, "Renamed") },
+            { dao.deleteItem(task) }
+        )
+        for (change in changes) {
+            dao.replaceEverything(listOf(first, second), listOf(task))
+            assertEquals(listOf("First", "Second"), titles())
+            change()
+            assertEquals(listOf("Second", "First"), titles())
+        }
+    }
+
+    @Test
+    fun tickingSavesTheDateAndDoesNotMoveTheList() = runBlocking {
+        val today = LocalDate.of(2026, 3, 1)
+        dao.setLastDone(task.id, today)
+
+        assertEquals(today, dao.getItems().first().single().lastDone)
+        assertEquals(listOf("First", "Second"), titles())
+    }
+
+    @Test
+    fun deletingAListDeletesItsTasks() = runBlocking {
+        dao.deleteBlock(second)
+
+        assertEquals(listOf("First"), titles())
+        assertTrue(dao.getItems().first().isEmpty())
+    }
+
+    @Test
+    fun failedImportChangesNothing() = runBlocking {
+        val taskWithoutList = Item(id = 5, blockId = 99, text = "Lost")
+
+        assertThrows(Exception::class.java) {
+            runBlocking { dao.replaceEverything(emptyList(), listOf(taskWithoutList)) }
+        }
+        assertEquals(listOf("First", "Second"), titles())
+        assertEquals(listOf(task), dao.getItems().first())
+    }
+}

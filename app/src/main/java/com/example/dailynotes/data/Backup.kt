@@ -44,7 +44,7 @@ suspend fun readBackup(context: Context, file: Uri): Backup? = withContext(Dispa
     }
 }
 
-private fun Backup.toJson(): String {
+internal fun Backup.toJson(): String {
     val lists = JSONArray()
     for (block in blocks) {
         val tasks = JSONArray()
@@ -75,7 +75,7 @@ private fun Backup.toJson(): String {
 }
 
 /** Throws an exception if something is missing or wrong. */
-private fun parseBackup(text: String): Backup {
+internal fun parseBackup(text: String): Backup {
     val root = JSONObject(text)
     require(root.getInt("version") in 1..BACKUP_VERSION)
 

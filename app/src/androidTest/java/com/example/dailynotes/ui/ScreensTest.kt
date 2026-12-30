@@ -1,0 +1,124 @@
+package com.example.dailynotes.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.Item
+import com.example.dailynotes.ui.theme.DailyNotesTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+
+/** Shows one screen with made-up data and taps on it. No database. */
+class ScreensTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val today = LocalDate.of(2026, 3, 1)
+    private val morning = Block(id = 1, title = "Morning")
+    private var items by mutableStateOf(
+        listOf("One", "Two", "Three", "Four").mapIndexed { i, text ->
+            Item(id = i + 1, blockId = 1, text = text)
+        }
+    )
+    private val addedNames = mutableListOf<String>()
+    private var isDeleted = false
+
+    private fun setDone(item: Item, isDone: Boolean) {
+        val newItem = item.copy(lastDone = if (isDone) today else null)
+        items = items.map { if (it.id == item.id) newItem else it }
+    }
+
+    private fun showGrid() = compose.setContent {
+        DailyNotesTheme {
+            BlocksScreen(
+                tab = morning.tab,
+                blocks = listOf(morning),
+                allItems = items,
+                today = today,
+                showPaused = false,
+                onShowPausedChange = {},
+                onAddBlock = { title, _ -> addedNames.add(title) },
+                onOpenBlock = {},
+                onDoneChange = ::setDone
+            )
+        }
+    }
+
+    private fun showList() = compose.setContent {
+        DailyNotesTheme {
+            BlockScreen(
+                block = morning,
+                blockItems = items,
+                today = today,
+                onBack = {},
+                onAddItem = {},
+                onDoneChange = ::setDone,
+                onRenameItem = { _, _ -> },
+                onDeleteItem = {},
+                onSaveNote = {},
+                isTitleTaken = { false },
+                onRenameBlock = {},
+                onActiveChange = {},
+                onDeleteBlock = { isDeleted = true }
+            )
+        }
+    }
+
+    @Test
+    fun cardShowsOnlyThreeTasks() {
+        showGrid()
+
+        compose.onNodeWithText("Three").assertIsDisplayed()
+        compose.onNodeWithText("Four").assertDoesNotExist()
+    }
+
+    @Test
+    fun takenNameCanNotBeAdded() {
+        showGrid()
+
+        compose.onNode(hasSetTextAction()).performTextInput("morning")
+        compose.onNodeWithText("This name already exists").assertIsDisplayed()
+        compose.onNodeWithText("Add").assertIsNotEnabled()
+
+        compose.onNode(hasSetTextAction()).performTextInput(" 2")
+        compose.onNodeWithText("Add").performClick()
+        assertEquals(listOf("morning 2"), addedNames)
+    }
+
+    @Test
+    fun tapOnTheTextTicksTheTask() {
+        showList()
+
+        compose.onNodeWithText("Two").assertIsOff().performClick()
+        compose.onNodeWithText("Two").assertIsOn().performClick()
+        compose.onNodeWithText("Two").assertIsOff()
+    }
+
+    @Test
+    fun deleteAsksFirst() {
+        showList()
+
+        compose.onNodeWithContentDescription("Delete list").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertFalse(isDeleted)
+
+        compose.onNodeWithContentDescription("Delete list").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertTrue(isDeleted)
+    }
+}

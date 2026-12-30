@@ -113,6 +113,9 @@ private val MIGRATION_2_3 = Migration(2, 3) { connection ->
     connection.execSQL("ALTER TABLE Block ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
 }
 
+/** All migrations, for the app and for MigrationTest. Add every new one here. */
+internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
 @Database(entities = [Block::class, Item::class], version = 3, exportSchema = false)
 @ColumnTypeConverters(DateConverter::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -128,7 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                 "dailynotes.db"
             )
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(*MIGRATIONS)
                 .build()
                 .also { instance = it }
         }
