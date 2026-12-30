@@ -14,6 +14,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,9 +83,14 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 
     val openBlock = allBlocks.find { it.id == openBlockId }
+    val messageBar = remember { SnackbarHostState() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        // Scaffold puts it above the bottom bar.
+        snackbarHost = {
+            SnackbarHost(messageBar) { message -> Snackbar(message, shape = CircleShape) }
+        },
         bottomBar = {
             BottomBar(
                 // Settings belong to no tab, so then none is highlighted.
@@ -143,6 +151,8 @@ fun MainScreen(viewModel: MainViewModel) {
                 onDoneChange = { item, isChecked -> setDone(item, isChecked) },
                 onRenameItem = { item, newText -> viewModel.renameItem(item, newText) },
                 onDeleteItem = { item -> viewModel.deleteItem(item) },
+                // The task still has its old id, so it goes back to its old place.
+                onRestoreItem = { item -> viewModel.addItem(item) },
                 onSaveNote = { text -> viewModel.saveNote(openBlock, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
                 onRenameBlock = { newTitle -> viewModel.renameBlock(openBlock, newTitle) },
@@ -151,6 +161,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     viewModel.deleteBlock(openBlock)
                     openBlockId = null
                 },
+                messageBar = messageBar,
                 modifier = modifier
             )
         }

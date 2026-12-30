@@ -32,6 +32,11 @@ private val DarkColors = darkColorScheme(
     outline = DimGrey,
     outlineVariant = LineGrey, // HorizontalDivider
 
+    // The message bar at the bottom ("Task deleted") and its button
+    inverseSurface = ActiveGrey,
+    inverseOnSurface = BrightGrey,
+    inversePrimary = BrightGrey,
+
     error = SoftRed
 )
 

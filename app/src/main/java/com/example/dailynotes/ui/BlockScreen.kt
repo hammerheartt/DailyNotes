@@ -8,10 +8,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,6 +25,7 @@ import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 import com.example.dailynotes.data.MAX_ITEM_TEXT_LENGTH
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -33,17 +38,37 @@ fun BlockScreen(
     onDoneChange: (Item, Boolean) -> Unit,
     onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
+    onRestoreItem: (Item) -> Unit,
     onSaveNote: (String) -> Unit,
     isTitleTaken: (String) -> Boolean,
     onRenameBlock: (String) -> Unit,
     onActiveChange: (Boolean) -> Unit,
     onDeleteBlock: () -> Unit,
+    messageBar: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
     val kind = if (block.isNote) "note" else "list"
     var askDelete by remember { mutableStateOf(false) }
     var renameBlock by remember { mutableStateOf(false) }
     var editedItem by remember { mutableStateOf<Item?>(null) }
+
+    // This scope ends when the list is closed. The message then disappears too,
+    // so Undo can't bring back a task of a deleted list.
+    val scope = rememberCoroutineScope()
+
+    fun deleteWithUndo(item: Item) {
+        onDeleteItem(item)
+        scope.launch {
+            // Don't wait for the message of the task that was deleted before.
+            messageBar.currentSnackbarData?.dismiss()
+            val result = messageBar.showSnackbar(
+                message = "Task deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) onRestoreItem(item)
+        }
+    }
 
     BackHandler { onBack() }
 
@@ -100,7 +125,7 @@ fun BlockScreen(
                             isDone = block.isDone(item, today),
                             onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                             onEdit = { editedItem = item },
-                            onDelete = { onDeleteItem(item) }
+                            onDelete = { deleteWithUndo(item) }
                         )
                     }
                 }

@@ -1,14 +1,19 @@
 package com.example.dailynotes.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,6 +42,7 @@ class ScreensTest {
     )
     private val addedNames = mutableListOf<String>()
     private var isDeleted = false
+    private val messageBar = SnackbarHostState()
 
     private fun setDone(item: Item, isDone: Boolean) {
         val newItem = item.copy(lastDone = if (isDone) today else null)
@@ -61,21 +67,27 @@ class ScreensTest {
 
     private fun showList() = compose.setContent {
         DailyNotesTheme {
-            BlockScreen(
-                block = morning,
-                blockItems = items,
-                today = today,
-                onBack = {},
-                onAddItem = {},
-                onDoneChange = ::setDone,
-                onRenameItem = { _, _ -> },
-                onDeleteItem = {},
-                onSaveNote = {},
-                isTitleTaken = { false },
-                onRenameBlock = {},
-                onActiveChange = {},
-                onDeleteBlock = { isDeleted = true }
-            )
+            Column {
+                BlockScreen(
+                    block = morning,
+                    blockItems = items,
+                    today = today,
+                    onBack = {},
+                    onAddItem = {},
+                    onDoneChange = ::setDone,
+                    onRenameItem = { _, _ -> },
+                    onDeleteItem = { item -> items = items - item },
+                    onRestoreItem = { item -> items = (items + item).sortedBy { it.id } },
+                    onSaveNote = {},
+                    isTitleTaken = { false },
+                    onRenameBlock = {},
+                    onActiveChange = {},
+                    onDeleteBlock = { isDeleted = true },
+                    messageBar = messageBar,
+                    modifier = Modifier.weight(1f)
+                )
+                SnackbarHost(messageBar)
+            }
         }
     }
 
@@ -107,6 +119,32 @@ class ScreensTest {
         compose.onNodeWithText("Two").assertIsOff().performClick()
         compose.onNodeWithText("Two").assertIsOn().performClick()
         compose.onNodeWithText("Two").assertIsOff()
+    }
+
+    @Test
+    fun undoBringsTheTaskBackWithItsTick() {
+        showList()
+        compose.onNodeWithText("Two").performClick()
+        val before = items
+
+        compose.onAllNodesWithContentDescription("Delete task")[1].performClick()
+        compose.onNodeWithText("Two").assertDoesNotExist()
+
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Two").assertIsOn()
+        assertEquals(before, items)
+    }
+
+    @Test
+    fun undoIsForTheLastDeletedTask() {
+        showList()
+
+        compose.onAllNodesWithContentDescription("Delete task")[0].performClick()
+        compose.onAllNodesWithContentDescription("Delete task")[0].performClick()
+        compose.onNodeWithText("Undo").performClick()
+
+        compose.onNodeWithText("One").assertDoesNotExist()
+        compose.onNodeWithText("Two").assertIsDisplayed()
     }
 
     @Test
