@@ -20,7 +20,9 @@ data class Block(
     val title: String,
     val tab: BlockTab = BlockTab.DAILY,
     val isActive: Boolean = true,
-    val note: String? = null
+    val note: String? = null,
+    /** When it was last changed, in milliseconds. The newest one is first on the screen. */
+    val updatedAt: Long = System.currentTimeMillis()
 ) {
     val isNote: Boolean get() = note != null
 

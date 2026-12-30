@@ -64,6 +64,7 @@ private fun Backup.toJson(): String {
                 .put("tab", block.tab.name)
                 .put("isActive", block.isActive)
                 .put("note", block.note)
+                .put("updatedAt", block.updatedAt)
                 .put("tasks", tasks)
         )
     }
@@ -89,7 +90,9 @@ private fun parseBackup(text: String): Backup {
             title = list.getString("title"),
             tab = BlockTab.valueOf(list.getString("tab")),
             isActive = list.getBoolean("isActive"),
-            note = if (list.has("note")) list.getString("note") else null
+            note = if (list.has("note")) list.getString("note") else null,
+            // Older files don't have it. With 0 the lists keep their old order.
+            updatedAt = if (list.has("updatedAt")) list.getLong("updatedAt") else 0
         )
         blocks.add(block)
 

@@ -11,16 +11,17 @@ import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
-import androidx.room3.Update
 import androidx.room3.migration.Migration
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
+/** Every change of a block or its items also sets updatedAt. Only ticking (setLastDone) does not. */
 @Dao
 interface BlockDao {
-    @Query("SELECT * FROM Block ORDER BY id")
+    /** The last changed block comes first. */
+    @Query("SELECT * FROM Block ORDER BY updatedAt DESC, id")
     fun getAllBlocks(): Flow<List<Block>>
 
     @Query("SELECT * FROM Item ORDER BY id")
@@ -29,29 +30,69 @@ interface BlockDao {
     @Insert
     suspend fun addBlock(block: Block)
 
-    @Update
-    suspend fun updateBlock(block: Block)
+    @Query("UPDATE Block SET updatedAt = :now WHERE id = :blockId")
+    suspend fun markUpdated(blockId: Int, now: Long = System.currentTimeMillis())
 
-    @Query("UPDATE Block SET title = :title WHERE id = :blockId")
-    suspend fun renameBlock(blockId: Int, title: String)
+    @Transaction
+    suspend fun setActive(blockId: Int, isActive: Boolean) {
+        saveActive(blockId, isActive)
+        markUpdated(blockId)
+    }
 
-    @Query("UPDATE Block SET note = :note WHERE id = :blockId")
-    suspend fun setNote(blockId: Int, note: String)
+    @Transaction
+    suspend fun renameBlock(blockId: Int, title: String) {
+        saveTitle(blockId, title)
+        markUpdated(blockId)
+    }
+
+    @Transaction
+    suspend fun setNote(blockId: Int, note: String) {
+        saveNote(blockId, note)
+        markUpdated(blockId)
+    }
 
     @Delete
     suspend fun deleteBlock(block: Block)
 
-    @Insert
-    suspend fun addItem(item: Item)
+    @Transaction
+    suspend fun addItem(item: Item) {
+        addItems(listOf(item))
+        markUpdated(item.blockId)
+    }
 
-    @Query("UPDATE Item SET text = :text WHERE id = :itemId")
-    suspend fun renameItem(itemId: Int, text: String)
+    @Transaction
+    suspend fun renameItem(item: Item, text: String) {
+        saveText(item.id, text)
+        markUpdated(item.blockId)
+    }
 
     @Query("UPDATE Item SET lastDone = :lastDone WHERE id = :itemId")
     suspend fun setLastDone(itemId: Int, lastDone: LocalDate?)
 
+    @Transaction
+    suspend fun deleteItem(item: Item) {
+        removeItem(item)
+        markUpdated(item.blockId)
+    }
+
+    // Only for the functions above, because these do not set updatedAt.
+
+    @Query("UPDATE Block SET isActive = :isActive WHERE id = :blockId")
+    suspend fun saveActive(blockId: Int, isActive: Boolean)
+
+    @Query("UPDATE Block SET title = :title WHERE id = :blockId")
+    suspend fun saveTitle(blockId: Int, title: String)
+
+    @Query("UPDATE Block SET note = :note WHERE id = :blockId")
+    suspend fun saveNote(blockId: Int, note: String)
+
+    @Query("UPDATE Item SET text = :text WHERE id = :itemId")
+    suspend fun saveText(itemId: Int, text: String)
+
     @Delete
-    suspend fun deleteItem(item: Item)
+    suspend fun removeItem(item: Item)
+
+    // For import and "Delete everything"
 
     @Insert
     suspend fun addBlocks(blocks: List<Block>)
@@ -85,7 +126,12 @@ private val MIGRATION_1_2 = Migration(1, 2) { connection ->
     connection.execSQL("ALTER TABLE Block ADD COLUMN note TEXT")
 }
 
-@Database(entities = [Block::class, Item::class], version = 2, exportSchema = false)
+/** Version 3: blocks remember when they were changed. Old blocks get 0, so they keep their order. */
+private val MIGRATION_2_3 = Migration(2, 3) { connection ->
+    connection.execSQL("ALTER TABLE Block ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+}
+
+@Database(entities = [Block::class, Item::class], version = 3, exportSchema = false)
 @ColumnTypeConverters(DateConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun blockDao(): BlockDao
@@ -100,7 +146,7 @@ abstract class AppDatabase : RoomDatabase() {
                 "dailynotes.db"
             )
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }

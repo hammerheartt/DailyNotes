@@ -151,7 +151,7 @@ fun MainScreen() {
                 },
                 onDoneChange = { item, isChecked -> setDone(item, isChecked) },
                 onRenameItem = { item, newText ->
-                    save { dao.renameItem(item.id, newText) }
+                    save { dao.renameItem(item, newText) }
                 },
                 onDeleteItem = { item ->
                     save { dao.deleteItem(item) }
@@ -163,7 +163,7 @@ fun MainScreen() {
                     save { dao.renameBlock(openBlock.id, newTitle) }
                 },
                 onActiveChange = { isActive ->
-                    save { dao.updateBlock(openBlock.copy(isActive = isActive)) }
+                    save { dao.setActive(openBlock.id, isActive) }
                 },
                 onDeleteBlock = {
                     save { dao.deleteBlock(openBlock) }

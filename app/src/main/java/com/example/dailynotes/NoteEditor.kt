@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import kotlinx.coroutines.flow.drop
 
 /** One big text field. There is no save button, every change is saved right away. */
 @Composable
@@ -22,8 +23,9 @@ fun NoteEditor(note: String, onSave: suspend (String) -> Unit) {
 
     // snapshotFlow turns the text into a flow, collect saves one version after the other.
     // If you type faster than it saves, it skips to the newest text.
+    // drop(1): the first one is the text we just opened. Saving it would move the note to the top.
     LaunchedEffect(Unit) {
-        snapshotFlow { field.text.toString() }.collect { onSave(it) }
+        snapshotFlow { field.text.toString() }.drop(1).collect { onSave(it) }
     }
 
     TextField(

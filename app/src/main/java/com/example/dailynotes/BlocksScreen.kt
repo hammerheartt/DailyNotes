@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -167,9 +169,16 @@ fun BlockGrid(
     modifier: Modifier = Modifier
 ) {
     val cardColor = MaterialTheme.colorScheme.surfaceVariant
+    val gridState = rememberLazyGridState()
+
+    // Without this the grid stays on the card it was showing, and a new first card is hidden above.
+    LaunchedEffect(blocks.firstOrNull()?.id) {
+        gridState.scrollToItem(0)
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
+        state = gridState,
         // 8dp here + 4dp around each card = 12dp from the edge of the panel.
         contentPadding = PaddingValues(8.dp),
         modifier = modifier

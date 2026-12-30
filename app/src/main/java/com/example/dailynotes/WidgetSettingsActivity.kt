@@ -56,7 +56,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                                 save { dao.renameBlock(blockId, newTitle) }
                             },
                             onRenameItem = { item, newText ->
-                                save { dao.renameItem(item.id, newText) }
+                                save { dao.renameItem(item, newText) }
                             },
                             onClose = { finish() }
                         )
