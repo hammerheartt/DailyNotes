@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,11 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +51,14 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
+        // "Tasks" and "Daily tasks" are two widgets, each shows the lists of its own tab.
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
+        val tab = if (provider?.className == GeneralWidgetReceiver::class.java.name) {
+            BlockTab.GENERAL
+        } else {
+            BlockTab.DAILY
+        }
+
         setContent {
             DailyNotesTheme {
                 // The darker background makes the panel inside visible, like in the app.
@@ -63,6 +67,7 @@ class WidgetConfigActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     ChooseBlockScreen(
+                        tab = tab,
                         onChoose = { block ->
                             lifecycleScope.launch {
                                 saveChoice(appWidgetId, block)
@@ -85,11 +90,10 @@ class WidgetConfigActivity : ComponentActivity() {
 }
 
 @Composable
-fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) {
+fun ChooseBlockScreen(tab: BlockTab, onChoose: (Block) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val dao = remember { AppDatabase.get(context).blockDao() }
     val blocks by remember { dao.getAllBlocks() }.collectAsState(initial = emptyList())
-    var tab by rememberSaveable { mutableStateOf(BlockTab.DAILY) }
     val tabBlocks = blocks.filter { it.isActive && it.tab == tab }
 
     Column(modifier = modifier) {
@@ -99,34 +103,28 @@ fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) 
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(12.dp)
         )
-        TabBar(selected = tab, onSelect = { tab = it })
 
-        // key: each tab starts at the top of its own list.
-        key(tab) {
-            // The height is fixed, so the window does not jump when the tab changes.
-            // weight: on a low screen the list gets smaller instead of being cut off.
-            Panel(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .padding(top = 12.dp)
-                    .fillMaxWidth()
-                    .height(320.dp)
+        // As high as its content, but at most 320dp. weight: smaller than that on a low screen.
+        Panel(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .heightIn(max = 320.dp)
+        ) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(12.dp)
             ) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(12.dp)
-                ) {
-                    if (tabBlocks.isEmpty()) {
-                        item {
-                            Text(
-                                text = "No lists yet.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                if (tabBlocks.isEmpty()) {
+                    item {
+                        Text(
+                            text = "No lists yet.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    items(tabBlocks, key = { it.id }) { block ->
-                        ChooseBlockRow(title = block.title, onClick = { onChoose(block) })
-                    }
+                }
+                items(tabBlocks, key = { it.id }) { block ->
+                    ChooseBlockRow(title = block.title, onClick = { onChoose(block) })
                 }
             }
         }

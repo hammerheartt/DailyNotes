@@ -1,6 +1,7 @@
 package com.example.dailynotes
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
@@ -73,7 +74,11 @@ suspend fun redrawWidgets(context: Context) {
     BlockWidget().updateAll(context)
 }
 
-class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
+/**
+ * The "Daily tasks" widget. Android gives each receiver in the manifest one fixed name,
+ * so General has its own receiver below. Don't rename this class: placed widgets would disappear.
+ */
+open class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = BlockWidget()
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -95,12 +100,22 @@ class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
         scheduleMidnightWork(context)
     }
 
-    /** Android calls this when the last widget is removed. */
+    /** Android calls this when the last widget of this receiver is removed. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        cancelMidnightWork(context)
+        if (!hasWidgets(context)) cancelMidnightWork(context)
+    }
+
+    private fun hasWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        return listOf(BlockWidgetReceiver::class.java, GeneralWidgetReceiver::class.java).any {
+            manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
+        }
     }
 }
+
+/** The "Tasks" widget: works the same, but you choose from the General lists. */
+class GeneralWidgetReceiver : BlockWidgetReceiver()
 
 class BlockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
