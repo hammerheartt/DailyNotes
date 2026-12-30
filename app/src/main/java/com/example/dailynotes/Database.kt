@@ -10,6 +10,7 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +47,24 @@ interface BlockDao {
 
     @Delete
     suspend fun deleteItem(item: Item)
+
+    @Insert
+    suspend fun addBlocks(blocks: List<Block>)
+
+    @Insert
+    suspend fun addItems(items: List<Item>)
+
+    /** The items go too, because each item belongs to a block (CASCADE in Models.kt). */
+    @Query("DELETE FROM Block")
+    suspend fun deleteEverything()
+
+    /** Transaction: all three steps work, or nothing changes. */
+    @Transaction
+    suspend fun replaceEverything(blocks: List<Block>, items: List<Item>) {
+        deleteEverything()
+        addBlocks(blocks)
+        addItems(items)
+    }
 }
 
 class DateConverter {

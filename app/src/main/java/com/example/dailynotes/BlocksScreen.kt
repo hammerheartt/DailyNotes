@@ -1,5 +1,6 @@
 package com.example.dailynotes
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ fun BlocksScreen(
     onAddBlock: (String) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
@@ -56,13 +58,19 @@ fun BlocksScreen(
         val halfHeight = maxHeight / 2
 
         Column {
-            AddRow(
-                hint = "New list",
-                maxLength = MAX_BLOCK_TITLE_LENGTH,
-                onAdd = onAddBlock,
-                isTaken = { name -> blocks.hasTitle(name, tab) },
-                modifier = Modifier.padding(12.dp)
-            )
+            Row(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
+                AddRow(
+                    hint = "New list",
+                    maxLength = MAX_BLOCK_TITLE_LENGTH,
+                    onAdd = onAddBlock,
+                    isTaken = { name -> blocks.hasTitle(name, tab) },
+                    modifier = Modifier.weight(1f)
+                )
+                // The field is 56dp high and the icon 40dp, so 8dp puts it in the middle.
+                Box(modifier = Modifier.padding(start = 4.dp, top = 8.dp)) {
+                    IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
+                }
+            }
 
             // weight: takes all the space that the Paused panel leaves free.
             Panel(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {

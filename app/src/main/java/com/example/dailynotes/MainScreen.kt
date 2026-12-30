@@ -49,6 +49,7 @@ fun MainScreen() {
     var tab by rememberSaveable { mutableStateOf(BlockTab.DAILY) }
     var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showInactive by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     var today by remember { mutableStateOf(LocalDate.now()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -90,6 +91,7 @@ fun MainScreen() {
                 onSelect = {
                     tab = it
                     openBlockId = null
+                    showSettings = false
                 },
                 // navigationBarsPadding: stay above Android's own buttons.
                 modifier = Modifier.navigationBarsPadding().padding(12.dp)
@@ -98,7 +100,18 @@ fun MainScreen() {
     ) { innerPadding ->
         val modifier = Modifier.padding(innerPadding)
 
-        if (openBlock == null) {
+        if (showSettings) {
+            SettingsScreen(
+                onBack = { showSettings = false },
+                onImport = { backup ->
+                    save { dao.replaceEverything(backup.blocks, backup.items) }
+                },
+                onDeleteEverything = {
+                    save { dao.deleteEverything() }
+                },
+                modifier = modifier
+            )
+        } else if (openBlock == null) {
             // key: each tab gets its own text field and scroll position.
             key(tab) {
                 BlocksScreen(
@@ -113,6 +126,7 @@ fun MainScreen() {
                     },
                     onOpenBlock = { block -> openBlockId = block.id },
                     onDoneChange = { item, isChecked -> setDone(item, isChecked) },
+                    onOpenSettings = { showSettings = true },
                     modifier = modifier
                 )
             }
