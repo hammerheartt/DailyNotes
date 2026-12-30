@@ -1,8 +1,17 @@
 package com.example.dailynotes
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
@@ -10,10 +19,13 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,14 +36,45 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+/** The big rounded box that holds the cards or the tasks. */
+@Composable
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), modifier = modifier) {
+        Column(content = content)
+    }
+}
+
+@Composable
+fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** No line under the text field, because the field is a pill. */
+@Composable
+private fun pillFieldColors() = TextFieldDefaults.colors(
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent
+)
+
+/** A pill with a text field and the Add button inside. */
 @Composable
 fun AddRow(
-    label: String,
+    hint: String,
     maxLength: Int,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -46,33 +89,41 @@ fun AddRow(
         if (autoFocus) focusRequester.requestFocus()
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        TextField(
-            value = newText,
-            onValueChange = { newText = it.take(maxLength) },
-            label = { Text(label) },
-            singleLine = true,
-            isError = showTaken,
-            supportingText = if (showTaken) {
-                { Text("This name already exists") }
-            } else {
-                null
-            },
-            modifier = Modifier.weight(1f).focusRequester(focusRequester)
-        )
-        Button(
-            enabled = !showTaken,
-            onClick = {
-                val text = newText.trim()
-                if (text.isNotEmpty()) {
-                    onAdd(text)
-                    newText = ""
-                }
-            }
-        ) {
-            Text("Add")
+    fun add() {
+        val text = newText.trim()
+        if (text.isNotEmpty() && !showTaken) {
+            onAdd(text)
+            newText = ""
         }
     }
+
+    TextField(
+        value = newText,
+        onValueChange = { newText = it.take(maxLength) },
+        placeholder = { Text(hint) },
+        trailingIcon = {
+            Button(
+                onClick = { add() },
+                enabled = !showTaken,
+                modifier = Modifier.padding(end = 8.dp)
+            ) {
+                Text("Add")
+            }
+        },
+        singleLine = true,
+        isError = showTaken,
+        supportingText = if (showTaken) {
+            { Text("This name already exists") }
+        } else {
+            null
+        },
+        // The Done key on the keyboard does the same as the Add button.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { add() }),
+        shape = CircleShape,
+        colors = pillFieldColors(),
+        modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
+    )
 }
 
 @Composable
@@ -107,6 +158,8 @@ fun RenameDialog(
                 } else {
                     null
                 },
+                shape = CircleShape,
+                colors = pillFieldColors(),
                 modifier = Modifier.focusRequester(focusRequester)
             )
         },
@@ -129,19 +182,21 @@ fun RenameDialog(
     )
 }
 
+/** compact: a smaller row with one line of text, for the cards. */
 @Composable
 fun ItemRow(
     item: Item,
     isDone: Boolean,
     onDoneChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    maxLines: Int = Int.MAX_VALUE
+    compact: Boolean = false
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // No ripple, and a plain icon instead of Checkbox, because Checkbox always animates.
-        modifier = Modifier.toggleable(
+        modifier = modifier.toggleable(
             value = isDone,
             interactionSource = null,
             indication = null,
@@ -157,23 +212,34 @@ fun ItemRow(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.padding(12.dp)
+            modifier = if (compact) {
+                Modifier.padding(horizontal = 10.dp, vertical = 8.dp).size(20.dp)
+            } else {
+                Modifier.padding(12.dp)
+            }
         )
         Text(
             text = item.text,
-            maxLines = maxLines,
+            style = if (compact) {
+                MaterialTheme.typography.bodyMedium
+            } else {
+                MaterialTheme.typography.bodyLarge
+            },
+            maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .padding(
+                    end = if (compact) 10.dp else 0.dp,
+                    top = if (compact) 0.dp else 12.dp,
+                    bottom = if (compact) 0.dp else 12.dp
+                )
         )
         if (onEdit != null) {
-            TextButton(onClick = onEdit) {
-                Text("Edit")
-            }
+            IconAction(R.drawable.ic_edit, "Edit task", onEdit)
         }
         if (onDelete != null) {
-            TextButton(onClick = onDelete) {
-                Text("Delete")
-            }
+            IconAction(R.drawable.ic_delete, "Delete task", onDelete)
         }
     }
 }

@@ -1,11 +1,18 @@
 package com.example.dailynotes
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,9 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -138,20 +147,39 @@ fun MainScreen() {
     }
 }
 
+/** One pill, split into a half for each tab. */
 @Composable
 fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit) {
-    NavigationBar {
-        NavigationBarItem(
-            selected = selected == BlockTab.DAILY,
-            onClick = { onSelect(BlockTab.DAILY) },
-            icon = { Icon(painterResource(R.drawable.ic_daily), contentDescription = null) },
-            label = { Text(BlockTab.DAILY.label) }
-        )
-        NavigationBarItem(
-            selected = selected == BlockTab.GENERAL,
-            onClick = { onSelect(BlockTab.GENERAL) },
-            icon = { Icon(painterResource(R.drawable.ic_general), contentDescription = null) },
-            label = { Text(BlockTab.GENERAL.label) }
-        )
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        shape = CircleShape,
+        color = colors.surfaceVariant,
+        // navigationBarsPadding: stay above Android's own buttons.
+        modifier = Modifier.navigationBarsPadding().padding(12.dp)
+    ) {
+        Row(modifier = Modifier.height(52.dp)) {
+            for (tab in BlockTab.entries) {
+                val isSelected = tab == selected
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (isSelected) colors.secondaryContainer else colors.surfaceVariant)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab) }
+                        )
+                ) {
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }

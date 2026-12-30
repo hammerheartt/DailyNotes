@@ -87,9 +87,7 @@ fun WidgetSettings(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { renameBlock = true }) {
-                Text("Rename")
-            }
+            IconAction(R.drawable.ic_edit, "Rename list") { renameBlock = true }
         }
 
         // fill = false: a short list keeps the window small, a long one scrolls.
@@ -97,9 +95,7 @@ fun WidgetSettings(
             items(blockItems, key = { it.id }) { item ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = item.text, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { editedItem = item }) {
-                        Text("Edit")
-                    }
+                    IconAction(R.drawable.ic_edit, "Edit task") { editedItem = item }
                 }
             }
         }

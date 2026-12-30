@@ -9,13 +9,13 @@ private val DarkColors = darkColorScheme(
     background = NearBlack,
     onBackground = BrightGrey,
 
-    // Cards, small windows, dialogs and the tab bar
+    // The big panel, small windows and dialogs
     surface = DarkGrey,
     surfaceContainer = DarkGrey,
     surfaceContainerHigh = DarkGrey,
     onSurface = BrightGrey,
 
-    // Text fields and the Paused bar
+    // Cards, text fields, the tab bar and the Paused bar
     surfaceContainerHighest = MediumGrey,
     surfaceVariant = MediumGrey,
     onSurfaceVariant = SoftGrey,
@@ -26,7 +26,7 @@ private val DarkColors = darkColorScheme(
 
     // The selected tab
     secondary = BrightGrey,
-    secondaryContainer = MediumGrey,
+    secondaryContainer = ActiveGrey,
     onSecondaryContainer = BrightGrey,
 
     outline = DimGrey

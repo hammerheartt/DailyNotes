@@ -2,10 +2,14 @@ package com.example.dailynotes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
 @Composable
@@ -40,38 +47,48 @@ fun BlockScreen(
     BackHandler { onBack() }
 
     Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) {
-                Text("Back")
-            }
-            Text(text = block.title, modifier = Modifier.weight(1f))
-        }
-
-        Row {
-            TextButton(onClick = { renameBlock = true }) {
-                Text("Rename")
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp)
+        ) {
+            IconAction(R.drawable.ic_back, "Back", onBack)
+            Text(
+                text = block.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+            )
+            IconAction(R.drawable.ic_edit, "Rename list") { renameBlock = true }
             if (block.tab == BlockTab.DAILY) {
-                TextButton(onClick = { onActiveChange(!block.isActive) }) {
-                    Text(if (block.isActive) "Pause" else "Resume")
+                if (block.isActive) {
+                    IconAction(R.drawable.ic_pause, "Pause") { onActiveChange(false) }
+                } else {
+                    IconAction(R.drawable.ic_play, "Resume") { onActiveChange(true) }
                 }
             }
-            TextButton(onClick = { askDelete = true }) {
-                Text("Delete list")
-            }
+            IconAction(R.drawable.ic_delete, "Delete list") { askDelete = true }
         }
 
-        AddRow(label = "New task", maxLength = MAX_ITEM_TEXT_LENGTH, onAdd = onAddItem)
+        AddRow(
+            hint = "New task",
+            maxLength = MAX_ITEM_TEXT_LENGTH,
+            onAdd = onAddItem,
+            modifier = Modifier.padding(12.dp)
+        )
 
-        LazyColumn {
-            items(blockItems, key = { it.id }) { item ->
-                ItemRow(
-                    item = item,
-                    isDone = block.isDone(item, today),
-                    onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
-                    onEdit = { editedItem = item },
-                    onDelete = { onDeleteItem(item) }
-                )
+        Panel(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
+            LazyColumn(contentPadding = PaddingValues(8.dp)) {
+                items(blockItems, key = { it.id }) { item ->
+                    ItemRow(
+                        item = item,
+                        isDone = block.isDone(item, today),
+                        onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
+                        onEdit = { editedItem = item },
+                        onDelete = { onDeleteItem(item) }
+                    )
+                }
             }
         }
     }
