@@ -50,7 +50,7 @@ fun MainScreen() {
 
     var tab by rememberSaveable { mutableStateOf(BlockTab.DAILY) }
     var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var showInactive by rememberSaveable { mutableStateOf(false) }
+    var showPaused by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     var today by remember { mutableStateOf(LocalDate.now()) }
@@ -129,8 +129,8 @@ fun MainScreen() {
                     blocks = allBlocks.filter { it.tab == tab },
                     allItems = allItems,
                     today = today,
-                    showInactive = showInactive,
-                    onShowInactiveChange = { showInactive = it },
+                    showPaused = showPaused,
+                    onShowPausedChange = { showPaused = it },
                     onAddBlock = { title, isNote ->
                         val note = if (isNote) "" else null
                         save { dao.addBlock(Block(title = title, tab = tab, note = note)) }

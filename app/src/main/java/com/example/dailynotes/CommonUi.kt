@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +96,62 @@ fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit)
     }
 }
 
+/** The top row of a screen: back arrow, title, and icons on the right (actions). */
+@Composable
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp)
+    ) {
+        IconAction(R.drawable.ic_back, "Back", onBack)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+        )
+        actions()
+    }
+}
+
+/** Asks before something is deleted. action is the text of the button that does it. */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    action: String,
+    onConfirm: () -> Unit,
+    onClose: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm()
+                    onClose()
+                }
+            ) {
+                Text(action)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
 /** No line under the text field, because the field is a pill. */
 @Composable
 private fun pillFieldColors() = TextFieldDefaults.colors(
@@ -112,7 +171,7 @@ fun AddRow(
     isTaken: (String) -> Boolean = { false },
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
-    var newText by remember { mutableStateOf("") }
+    var newText by rememberSaveable { mutableStateOf("") }
     val showTaken = isTaken(newText.trim())
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current

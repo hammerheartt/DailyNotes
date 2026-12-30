@@ -33,23 +33,14 @@ interface BlockDao {
     @Query("UPDATE Block SET updatedAt = :now WHERE id = :blockId")
     suspend fun markUpdated(blockId: Int, now: Long = System.currentTimeMillis())
 
-    @Transaction
-    suspend fun setActive(blockId: Int, isActive: Boolean) {
-        saveActive(blockId, isActive)
-        markUpdated(blockId)
-    }
+    @Query("UPDATE Block SET isActive = :isActive, updatedAt = :now WHERE id = :blockId")
+    suspend fun setActive(blockId: Int, isActive: Boolean, now: Long = System.currentTimeMillis())
 
-    @Transaction
-    suspend fun renameBlock(blockId: Int, title: String) {
-        saveTitle(blockId, title)
-        markUpdated(blockId)
-    }
+    @Query("UPDATE Block SET title = :title, updatedAt = :now WHERE id = :blockId")
+    suspend fun renameBlock(blockId: Int, title: String, now: Long = System.currentTimeMillis())
 
-    @Transaction
-    suspend fun setNote(blockId: Int, note: String) {
-        saveNote(blockId, note)
-        markUpdated(blockId)
-    }
+    @Query("UPDATE Block SET note = :note, updatedAt = :now WHERE id = :blockId")
+    suspend fun setNote(blockId: Int, note: String, now: Long = System.currentTimeMillis())
 
     @Delete
     suspend fun deleteBlock(block: Block)
@@ -76,15 +67,6 @@ interface BlockDao {
     }
 
     // Only for the functions above, because these do not set updatedAt.
-
-    @Query("UPDATE Block SET isActive = :isActive WHERE id = :blockId")
-    suspend fun saveActive(blockId: Int, isActive: Boolean)
-
-    @Query("UPDATE Block SET title = :title WHERE id = :blockId")
-    suspend fun saveTitle(blockId: Int, title: String)
-
-    @Query("UPDATE Block SET note = :note WHERE id = :blockId")
-    suspend fun saveNote(blockId: Int, note: String)
 
     @Query("UPDATE Item SET text = :text WHERE id = :itemId")
     suspend fun saveText(itemId: Int, text: String)

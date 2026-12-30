@@ -16,6 +16,9 @@ class MidnightWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // A clock change starts this job even without widgets. Then don't book the next night.
+        if (!hasWidgets(applicationContext)) return Result.success()
+
         redrawWidgets(applicationContext)
         // This job is still running, so the next one has to wait in line behind it.
         scheduleMidnightWork(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)

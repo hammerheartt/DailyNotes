@@ -50,14 +50,16 @@ fun BlocksScreen(
     blocks: List<Block>,
     allItems: List<Item>,
     today: LocalDate,
-    showInactive: Boolean,
-    onShowInactiveChange: (Boolean) -> Unit,
+    showPaused: Boolean,
+    onShowPausedChange: (Boolean) -> Unit,
     onAddBlock: (title: String, isNote: Boolean) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
+    val (activeBlocks, pausedBlocks) = blocks.partition { it.isActive }
+    // Block id -> its items. Made once, so not every card has to search through all items.
+    val itemsByBlock = remember(allItems) { allItems.groupBy { it.blockId } }
     var addNote by rememberSaveable { mutableStateOf(false) }
 
     // BoxWithConstraints tells how much space there is (maxHeight).
@@ -94,7 +96,7 @@ fun BlocksScreen(
             ) {
                 BlockGrid(
                     blocks = activeBlocks,
-                    allItems = allItems,
+                    itemsByBlock = itemsByBlock,
                     today = today,
                     onOpenBlock = onOpenBlock,
                     onDoneChange = onDoneChange,
@@ -110,22 +112,22 @@ fun BlocksScreen(
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp)
                         .heightIn(max = halfHeight)
                 ) {
-                    InactiveBar(
-                        count = inactiveBlocks.size,
-                        isOpen = showInactive,
-                        onClick = { onShowInactiveChange(!showInactive) }
+                    PausedBar(
+                        count = pausedBlocks.size,
+                        isOpen = showPaused,
+                        onClick = { onShowPausedChange(!showPaused) }
                     )
 
-                    if (showInactive && inactiveBlocks.isEmpty()) {
+                    if (showPaused && pausedBlocks.isEmpty()) {
                         Text(
                             text = "No paused lists.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 16.dp)
                         )
-                    } else if (showInactive) {
+                    } else if (showPaused) {
                         BlockGrid(
-                            blocks = inactiveBlocks,
-                            allItems = allItems,
+                            blocks = pausedBlocks,
+                            itemsByBlock = itemsByBlock,
                             today = today,
                             onOpenBlock = onOpenBlock,
                             onDoneChange = onDoneChange
@@ -138,7 +140,7 @@ fun BlocksScreen(
 }
 
 @Composable
-fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
+fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
     // No own shape or space around it: the panel gives it the round corners.
     Surface(onClick = onClick, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
         Row(
@@ -162,7 +164,7 @@ fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
 @Composable
 fun BlockGrid(
     blocks: List<Block>,
-    allItems: List<Item>,
+    itemsByBlock: Map<Int, List<Item>>,
     today: LocalDate,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
@@ -184,7 +186,7 @@ fun BlockGrid(
         modifier = modifier
     ) {
         items(blocks, key = { it.id }) { block ->
-            val blockItems = allItems.filter { it.blockId == block.id }
+            val blockItems = itemsByBlock[block.id].orEmpty()
             val previewItems = blockItems.take(PREVIEW_ITEM_COUNT)
             val hasMore = blockItems.size > PREVIEW_ITEM_COUNT
 

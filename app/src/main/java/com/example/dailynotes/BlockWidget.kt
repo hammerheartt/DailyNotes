@@ -105,17 +105,18 @@ open class BlockWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onDisabled(context)
         if (!hasWidgets(context)) cancelMidnightWork(context)
     }
-
-    private fun hasWidgets(context: Context): Boolean {
-        val manager = AppWidgetManager.getInstance(context)
-        return listOf(BlockWidgetReceiver::class.java, GeneralWidgetReceiver::class.java).any {
-            manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
-        }
-    }
 }
 
 /** The "Tasks" widget: works the same, but you choose from the General lists. */
 class GeneralWidgetReceiver : BlockWidgetReceiver()
+
+/** Is there at least one widget of any kind on the home screen? */
+fun hasWidgets(context: Context): Boolean {
+    val manager = AppWidgetManager.getInstance(context)
+    return listOf(BlockWidgetReceiver::class.java, GeneralWidgetReceiver::class.java).any {
+        manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
+    }
+}
 
 class BlockWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
