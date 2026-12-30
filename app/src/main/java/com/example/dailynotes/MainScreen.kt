@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -30,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -91,7 +87,7 @@ fun MainScreen() {
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             TabBar(
-                selected = if (showSettings) null else tab,
+                selected = tab,
                 onSelect = {
                     tab = it
                     openBlockId = null
@@ -101,11 +97,7 @@ fun MainScreen() {
                 modifier = Modifier
                     .closeKeyboardOnTouch()
                     .navigationBarsPadding()
-                    .padding(12.dp),
-                onOpenSettings = {
-                    openBlockId = null
-                    showSettings = true
-                }
+                    .padding(12.dp)
             )
         }
     ) { innerPadding ->
@@ -137,6 +129,7 @@ fun MainScreen() {
                     },
                     onOpenBlock = { block -> openBlockId = block.id },
                     onDoneChange = { item, isChecked -> setDone(item, isChecked) },
+                    onOpenSettings = { showSettings = true },
                     modifier = modifier
                 )
             }
@@ -173,17 +166,9 @@ fun MainScreen() {
     }
 }
 
-/**
- * One pill, split into a half for each tab. With onOpenSettings it also gets a small gear part,
- * which is the selected one when selected is null.
- */
+/** One pill, split into a half for each tab. */
 @Composable
-fun TabBar(
-    selected: BlockTab?,
-    onSelect: (BlockTab) -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenSettings: (() -> Unit)? = null
-) {
+fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
@@ -210,28 +195,6 @@ fun TabBar(
                         text = tab.label,
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant
-                    )
-                }
-            }
-            if (onOpenSettings != null) {
-                val isSelected = selected == null
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(64.dp)
-                        .fillMaxHeight()
-                        .background(if (isSelected) colors.secondaryContainer else colors.surfaceVariant)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = onOpenSettings
-                        )
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = "Settings",
-                        tint = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

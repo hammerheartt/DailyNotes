@@ -47,6 +47,7 @@ fun BlocksScreen(
     onAddBlock: (String) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
@@ -61,6 +62,7 @@ fun BlocksScreen(
                 maxLength = MAX_BLOCK_TITLE_LENGTH,
                 onAdd = onAddBlock,
                 isTaken = { name -> blocks.hasTitle(name, tab) },
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier.padding(12.dp)
             )
 

@@ -126,7 +126,7 @@ fun SettingsScreen(
             action = "Delete",
             onConfirm = {
                 onDeleteEverything()
-                message = "Deleted."
+                message = ""
             },
             onClose = { askDelete = false }
         )

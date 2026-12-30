@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -100,7 +101,7 @@ private fun pillFieldColors() = TextFieldDefaults.colors(
     errorIndicatorColor = Color.Transparent
 )
 
-/** A pill with a text field and the Add button inside. */
+/** A pill with a text field and the Add button inside. With onOpenSettings also a gear after Add. */
 @Composable
 fun AddRow(
     hint: String,
@@ -108,11 +109,13 @@ fun AddRow(
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = false,
-    isTaken: (String) -> Boolean = { false }
+    isTaken: (String) -> Boolean = { false },
+    onOpenSettings: (() -> Unit)? = null
 ) {
     var newText by remember { mutableStateOf("") }
     val showTaken = isTaken(newText.trim())
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
         if (autoFocus) focusRequester.requestFocus()
@@ -131,12 +134,24 @@ fun AddRow(
         onValueChange = { newText = it.take(maxLength) },
         placeholder = { Text(hint) },
         trailingIcon = {
-            Button(
-                onClick = { add() },
-                enabled = !showTaken,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(end = 8.dp)
             ) {
-                Text("Add")
+                Button(
+                    onClick = {
+                        add()
+                        focusRequester.requestFocus()
+                        // For when the field has focus, but the keyboard was closed with Back.
+                        keyboard?.show()
+                    },
+                    enabled = !showTaken
+                ) {
+                    Text("Add")
+                }
+                if (onOpenSettings != null) {
+                    IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
+                }
             }
         },
         singleLine = true,
