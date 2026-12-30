@@ -36,6 +36,7 @@ fun BlockScreen(
     onBack: () -> Unit,
     onAddItem: (String) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
+    onUntickAll: () -> Unit,
     onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
     onRestoreItem: (Item) -> Unit,
@@ -49,6 +50,7 @@ fun BlockScreen(
 ) {
     val kind = if (block.isNote) "note" else "list"
     var askDelete by remember { mutableStateOf(false) }
+    var askUntick by remember { mutableStateOf(false) }
     var renameBlock by remember { mutableStateOf(false) }
     var editedItem by remember { mutableStateOf<Item?>(null) }
 
@@ -85,6 +87,10 @@ fun BlockScreen(
                 } else {
                     IconAction(R.drawable.ic_play, "Resume") { onActiveChange(true) }
                 }
+            }
+            // Daily lists untick themselves every day.
+            if (block.tab == BlockTab.GENERAL && blockItems.any { it.lastDone != null }) {
+                IconAction(R.drawable.ic_restart, "Untick all") { askUntick = true }
             }
             IconAction(R.drawable.ic_delete, "Delete $kind") { askDelete = true }
         }
@@ -151,6 +157,16 @@ fun BlockScreen(
             maxLength = MAX_ITEM_TEXT_LENGTH,
             onRename = { newText -> onRenameItem(item, newText) },
             onClose = { editedItem = null }
+        )
+    }
+
+    if (askUntick) {
+        ConfirmDialog(
+            title = "Are you sure?",
+            text = "This unticks all tasks in \"${block.title}\".",
+            action = "Untick",
+            onConfirm = onUntickAll,
+            onClose = { askUntick = false }
         )
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import org.junit.Assert.assertEquals
@@ -65,16 +66,17 @@ class ScreensTest {
         }
     }
 
-    private fun showList() = compose.setContent {
+    private fun showList(block: Block = morning) = compose.setContent {
         DailyNotesTheme {
             Column {
                 BlockScreen(
-                    block = morning,
+                    block = block,
                     blockItems = items,
                     today = today,
                     onBack = {},
                     onAddItem = {},
                     onDoneChange = ::setDone,
+                    onUntickAll = { items = items.map { it.copy(lastDone = null) } },
                     onRenameItem = { _, _ -> },
                     onDeleteItem = { item -> items = items - item },
                     onRestoreItem = { item -> items = (items + item).sortedBy { it.id } },
@@ -145,6 +147,31 @@ class ScreensTest {
 
         compose.onNodeWithText("One").assertDoesNotExist()
         compose.onNodeWithText("Two").assertIsDisplayed()
+    }
+
+    @Test
+    fun untickAllIsShownOnlyWhenSomethingIsTicked() {
+        showList(morning.copy(tab = BlockTab.GENERAL))
+        val untickAll = compose.onNodeWithContentDescription("Untick all")
+        untickAll.assertDoesNotExist()
+
+        compose.onNodeWithText("One").performClick()
+        compose.onNodeWithText("Two").performClick()
+        untickAll.performClick()
+        compose.onNodeWithText("Untick").performClick()
+
+        compose.onNodeWithText("One").assertIsOff()
+        compose.onNodeWithText("Two").assertIsOff()
+        untickAll.assertDoesNotExist()
+    }
+
+    @Test
+    fun dailyListHasNoUntickAll() {
+        showList()
+        compose.onNodeWithText("One").performClick()
+
+        compose.onNodeWithText("One").assertIsOn()
+        compose.onNodeWithContentDescription("Untick all").assertDoesNotExist()
     }
 
     @Test

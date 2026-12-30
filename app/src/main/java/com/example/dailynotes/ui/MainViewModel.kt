@@ -46,6 +46,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         dao.setLastDone(item.id, if (isDone) LocalDate.now() else null)
     }
 
+    fun untickAll(block: Block) = save { dao.untickAll(block.id) }
+
     fun deleteItem(item: Item) = save { dao.deleteItem(item) }
 
     fun importBackup(backup: Backup) = save { dao.replaceEverything(backup.blocks, backup.items) }

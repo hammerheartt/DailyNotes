@@ -149,6 +149,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 onBack = { openBlockId = null },
                 onAddItem = { text -> viewModel.addItem(Item(blockId = openBlock.id, text = text)) },
                 onDoneChange = { item, isChecked -> setDone(item, isChecked) },
+                onUntickAll = { viewModel.untickAll(openBlock) },
                 onRenameItem = { item, newText -> viewModel.renameItem(item, newText) },
                 onDeleteItem = { item -> viewModel.deleteItem(item) },
                 // The task still has its old id, so it goes back to its old place.

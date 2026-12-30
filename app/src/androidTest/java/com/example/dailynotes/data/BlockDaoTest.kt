@@ -69,6 +69,20 @@ class BlockDaoTest {
     }
 
     @Test
+    fun untickAllChangesOnlyThisListAndDoesNotMoveIt() = runBlocking {
+        val today = LocalDate.of(2026, 3, 1)
+        val otherTask = Item(id = 2, blockId = 1, text = "Other", lastDone = today)
+        dao.addItems(listOf(otherTask, Item(id = 3, blockId = 2, text = "Done", lastDone = today)))
+        dao.setLastDone(task.id, today)
+
+        dao.untickAll(second.id)
+
+        val tickedTasks = dao.getItems().first().filter { it.lastDone != null }
+        assertEquals(listOf(otherTask), tickedTasks)
+        assertEquals(listOf("First", "Second"), titles())
+    }
+
+    @Test
     fun deletingAListDeletesItsTasks() = runBlocking {
         dao.deleteBlock(second)
 

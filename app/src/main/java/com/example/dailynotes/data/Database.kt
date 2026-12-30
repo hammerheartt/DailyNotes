@@ -17,7 +17,7 @@ import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
-/** Every change of a block or its items also sets updatedAt. Only ticking (setLastDone) does not. */
+/** Every change of a block or its items also sets updatedAt. Only ticking and unticking do not. */
 @Dao
 interface BlockDao {
     /** The last changed block comes first. */
@@ -59,6 +59,9 @@ interface BlockDao {
 
     @Query("UPDATE Item SET lastDone = :lastDone WHERE id = :itemId")
     suspend fun setLastDone(itemId: Int, lastDone: LocalDate?)
+
+    @Query("UPDATE Item SET lastDone = NULL WHERE blockId = :blockId")
+    suspend fun untickAll(blockId: Int)
 
     @Transaction
     suspend fun deleteItem(item: Item) {
