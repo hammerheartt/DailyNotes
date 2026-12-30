@@ -85,7 +85,8 @@ fun MainScreen(viewModel: MainViewModel) {
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             BottomBar(
-                selected = tab,
+                // Settings belong to no tab, so then none is highlighted.
+                selected = if (showSettings) null else tab,
                 onSelect = {
                     tab = it
                     openBlockId = null
@@ -159,7 +160,7 @@ fun MainScreen(viewModel: MainViewModel) {
 /** The tabs in the middle and the settings gear in the free space on the right. */
 @Composable
 fun BottomBar(
-    selected: BlockTab,
+    selected: BlockTab?,
     onSelect: (BlockTab) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -176,7 +177,7 @@ fun BottomBar(
 
 /** One pill, split into a half for each tab. */
 @Composable
-fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit, modifier: Modifier = Modifier) {
+fun TabBar(selected: BlockTab?, onSelect: (BlockTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
