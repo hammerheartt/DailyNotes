@@ -14,7 +14,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
@@ -24,6 +23,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
+import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
@@ -45,6 +45,11 @@ import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import com.example.dailynotes.ui.theme.BrightGrey
+import com.example.dailynotes.ui.theme.DarkGrey
+import com.example.dailynotes.ui.theme.DimGrey
+import com.example.dailynotes.ui.theme.SoftGrey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -105,13 +110,11 @@ class BlockWidget : GlanceAppWidget() {
             val allItems by remember { dao.getItems() }.collectAsState(firstItems)
             val today by widgetToday.collectAsState()
 
-            GlanceTheme {
-                WidgetContent(
-                    block = blocks.find { it.id == blockId },
-                    blockItems = allItems.filter { it.blockId == blockId },
-                    today = today
-                )
-            }
+            WidgetContent(
+                block = blocks.find { it.id == blockId },
+                blockItems = allItems.filter { it.blockId == blockId },
+                today = today
+            )
         }
     }
 }
@@ -148,7 +151,7 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(DarkGrey)
             .clickable(actionStartActivity<MainActivity>())
     ) {
         WidgetHeader(
@@ -163,7 +166,7 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
         if (message != null) {
             Text(
                 text = message,
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant),
+                style = TextStyle(color = ColorProvider(SoftGrey)),
                 modifier = GlanceModifier.padding(horizontal = 16.dp)
             )
         } else {
@@ -189,14 +192,14 @@ fun WidgetHeader(block: Block?, counter: String) {
             text = block?.title ?: LocalContext.current.getString(R.string.app_name),
             maxLines = 1,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
+                color = ColorProvider(BrightGrey),
                 fontWeight = FontWeight.Bold
             ),
             modifier = GlanceModifier.defaultWeight().padding(vertical = 12.dp)
         )
         Text(
             text = counter,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant)
+            style = TextStyle(color = ColorProvider(SoftGrey))
         )
         if (block != null) {
             val blockId = actionParametersOf(BLOCK_ID to block.id)
@@ -221,7 +224,7 @@ fun HeaderIcon(@DrawableRes icon: Int, description: String, onClick: Action) {
     Image(
         provider = ImageProvider(icon),
         contentDescription = description,
-        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+        colorFilter = ColorFilter.tint(ColorProvider(SoftGrey)),
         // The icon is 18dp. The padding around it can be tapped too.
         modifier = GlanceModifier
             .size(width = 34.dp, height = 48.dp)
@@ -232,7 +235,7 @@ fun HeaderIcon(@DrawableRes icon: Int, description: String, onClick: Action) {
 
 @Composable
 fun WidgetItemRow(item: Item, isDone: Boolean) {
-    val textColor = if (isDone) GlanceTheme.colors.outline else GlanceTheme.colors.onSurface
+    val textColor = if (isDone) DimGrey else BrightGrey
     val toggle = actionRunCallback<ToggleItemAction>(
         actionParametersOf(ITEM_ID to item.id, NEW_IS_DONE to !isDone)
     )
@@ -253,7 +256,11 @@ fun WidgetItemRow(item: Item, isDone: Boolean) {
                 checked = isDone,
                 onCheckedChange = toggle,
                 text = item.text,
-                style = TextStyle(color = textColor),
+                style = TextStyle(color = ColorProvider(textColor)),
+                colors = CheckboxDefaults.colors(
+                    checkedColor = ColorProvider(BrightGrey),
+                    uncheckedColor = ColorProvider(SoftGrey)
+                ),
                 maxLines = 2
             )
         }
