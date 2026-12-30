@@ -3,6 +3,7 @@ package com.example.dailynotes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -86,12 +87,16 @@ fun MainScreen() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            TabBar(
+            BottomBar(
                 selected = tab,
                 onSelect = {
                     tab = it
                     openBlockId = null
                     showSettings = false
+                },
+                onOpenSettings = {
+                    openBlockId = null
+                    showSettings = true
                 },
                 // navigationBarsPadding: stay above Android's own buttons.
                 modifier = Modifier
@@ -129,7 +134,6 @@ fun MainScreen() {
                     },
                     onOpenBlock = { block -> openBlockId = block.id },
                     onDoneChange = { item, isChecked -> setDone(item, isChecked) },
-                    onOpenSettings = { showSettings = true },
                     modifier = modifier
                 )
             }
@@ -162,6 +166,24 @@ fun MainScreen() {
                 },
                 modifier = modifier
             )
+        }
+    }
+}
+
+/** The tabs in the middle and the settings gear in the free space on the right. */
+@Composable
+fun BottomBar(
+    selected: BlockTab,
+    onSelect: (BlockTab) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        // The same free space on both sides keeps the tabs in the center.
+        Spacer(modifier = Modifier.weight(1f))
+        TabBar(selected = selected, onSelect = onSelect, modifier = Modifier.weight(4f))
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
+            IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
         }
     }
 }

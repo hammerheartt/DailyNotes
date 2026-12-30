@@ -101,7 +101,7 @@ private fun pillFieldColors() = TextFieldDefaults.colors(
     errorIndicatorColor = Color.Transparent
 )
 
-/** A pill with a text field and the Add button inside. With onOpenSettings also a gear after Add. */
+/** A pill with a text field and the Add button inside. */
 @Composable
 fun AddRow(
     hint: String,
@@ -109,8 +109,7 @@ fun AddRow(
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = false,
-    isTaken: (String) -> Boolean = { false },
-    onOpenSettings: (() -> Unit)? = null
+    isTaken: (String) -> Boolean = { false }
 ) {
     var newText by remember { mutableStateOf("") }
     val showTaken = isTaken(newText.trim())
@@ -134,24 +133,17 @@ fun AddRow(
         onValueChange = { newText = it.take(maxLength) },
         placeholder = { Text(hint) },
         trailingIcon = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Button(
+                onClick = {
+                    add()
+                    focusRequester.requestFocus()
+                    // For when the field has focus, but the keyboard was closed with Back.
+                    keyboard?.show()
+                },
+                enabled = !showTaken,
                 modifier = Modifier.padding(end = 8.dp)
             ) {
-                Button(
-                    onClick = {
-                        add()
-                        focusRequester.requestFocus()
-                        // For when the field has focus, but the keyboard was closed with Back.
-                        keyboard?.show()
-                    },
-                    enabled = !showTaken
-                ) {
-                    Text("Add")
-                }
-                if (onOpenSettings != null) {
-                    IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
-                }
+                Text("Add")
             }
         },
         singleLine = true,
