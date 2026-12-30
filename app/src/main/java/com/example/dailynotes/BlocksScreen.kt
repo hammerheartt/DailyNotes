@@ -1,10 +1,13 @@
 package com.example.dailynotes
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,41 +51,59 @@ fun BlocksScreen(
 ) {
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
 
-    Column(modifier = modifier) {
-        AddRow(
-            hint = "New list",
-            maxLength = MAX_BLOCK_TITLE_LENGTH,
-            onAdd = onAddBlock,
-            isTaken = { name -> blocks.hasTitle(name, tab) },
-            modifier = Modifier.padding(12.dp)
-        )
+    // BoxWithConstraints tells how much space there is (maxHeight).
+    BoxWithConstraints(modifier = modifier) {
+        val halfHeight = maxHeight / 2
 
-        Panel(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            BlockGrid(
-                blocks = activeBlocks,
-                allItems = allItems,
-                today = today,
-                onOpenBlock = onOpenBlock,
-                onDoneChange = onDoneChange,
-                modifier = Modifier.weight(1f)
+        Column {
+            AddRow(
+                hint = "New list",
+                maxLength = MAX_BLOCK_TITLE_LENGTH,
+                onAdd = onAddBlock,
+                isTaken = { name -> blocks.hasTitle(name, tab) },
+                modifier = Modifier.padding(12.dp)
             )
 
-            if (tab == BlockTab.DAILY) {
-                InactiveBar(
-                    count = inactiveBlocks.size,
-                    isOpen = showInactive,
-                    onClick = { onShowInactiveChange(!showInactive) }
+            // weight: takes all the space that the Paused panel leaves free.
+            Panel(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                BlockGrid(
+                    blocks = activeBlocks,
+                    allItems = allItems,
+                    today = today,
+                    onOpenBlock = onOpenBlock,
+                    onDoneChange = onDoneChange,
+                    modifier = Modifier.fillMaxSize()
                 )
+            }
 
-                if (showInactive) {
-                    BlockGrid(
-                        blocks = inactiveBlocks,
-                        allItems = allItems,
-                        today = today,
-                        onOpenBlock = onOpenBlock,
-                        onDoneChange = onDoneChange,
-                        modifier = Modifier.weight(1f)
+            if (tab == BlockTab.DAILY) {
+                // As high as its content, but never more than half of the screen.
+                Panel(
+                    modifier = Modifier
+                        .padding(start = 12.dp, top = 12.dp, end = 12.dp)
+                        .heightIn(max = halfHeight)
+                ) {
+                    InactiveBar(
+                        count = inactiveBlocks.size,
+                        isOpen = showInactive,
+                        onClick = { onShowInactiveChange(!showInactive) }
                     )
+
+                    if (showInactive && inactiveBlocks.isEmpty()) {
+                        Text(
+                            text = "No paused lists.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 16.dp)
+                        )
+                    } else if (showInactive) {
+                        BlockGrid(
+                            blocks = inactiveBlocks,
+                            allItems = allItems,
+                            today = today,
+                            onOpenBlock = onOpenBlock,
+                            onDoneChange = onDoneChange
+                        )
+                    }
                 }
             }
         }
@@ -91,15 +112,11 @@ fun BlocksScreen(
 
 @Composable
 fun InactiveBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.padding(12.dp)
-    ) {
+    // No own shape or space around it: the panel gives it the round corners.
+    Surface(onClick = onClick, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
         ) {
             Text(text = "Paused ($count)", modifier = Modifier.weight(1f))
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {

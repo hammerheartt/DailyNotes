@@ -90,7 +90,9 @@ fun MainScreen() {
                 onSelect = {
                     tab = it
                     openBlockId = null
-                }
+                },
+                // navigationBarsPadding: stay above Android's own buttons.
+                modifier = Modifier.navigationBarsPadding().padding(12.dp)
             )
         }
     ) { innerPadding ->
@@ -149,14 +151,13 @@ fun MainScreen() {
 
 /** One pill, split into a half for each tab. */
 @Composable
-fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit) {
+fun TabBar(selected: BlockTab, onSelect: (BlockTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
         shape = CircleShape,
         color = colors.surfaceVariant,
-        // navigationBarsPadding: stay above Android's own buttons.
-        modifier = Modifier.navigationBarsPadding().padding(12.dp)
+        modifier = modifier
     ) {
         Row(modifier = Modifier.height(52.dp)) {
             for (tab in BlockTab.entries) {

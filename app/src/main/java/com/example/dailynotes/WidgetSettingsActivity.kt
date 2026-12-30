@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +43,11 @@ class WidgetSettingsActivity : ComponentActivity() {
 
             if (block != null) {
                 DailyNotesTheme {
-                    Surface(shape = MaterialTheme.shapes.large) {
+                    // The darker background makes the panel inside visible, like in the app.
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.background
+                    ) {
                         WidgetSettings(
                             block = block,
                             blockItems = allItems.filter { it.blockId == blockId },
@@ -81,7 +87,10 @@ fun WidgetSettings(
     var editedItem by remember { mutableStateOf<Item?>(null) }
 
     Column(modifier = Modifier.padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp)
+        ) {
             Text(
                 text = block.title,
                 fontWeight = FontWeight.Bold,
@@ -91,11 +100,22 @@ fun WidgetSettings(
         }
 
         // fill = false: a short list keeps the window small, a long one scrolls.
-        LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-            items(blockItems, key = { it.id }) { item ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = item.text, modifier = Modifier.weight(1f))
-                    IconAction(R.drawable.ic_edit, "Edit task") { editedItem = item }
+        if (blockItems.isNotEmpty()) {
+            Panel(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(vertical = 8.dp)
+                    .heightIn(max = 360.dp)
+            ) {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp)
+                ) {
+                    items(blockItems, key = { it.id }) { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text = item.text, modifier = Modifier.weight(1f))
+                            IconAction(R.drawable.ic_edit, "Edit task") { editedItem = item }
+                        }
+                    }
                 }
             }
         }
