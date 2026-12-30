@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.widget
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,6 +9,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.example.dailynotes.data.AppDatabase
+import com.example.dailynotes.data.Item
+import com.example.dailynotes.data.MAX_ITEM_TEXT_LENGTH
+import com.example.dailynotes.ui.AddRow
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import kotlinx.coroutines.launch
 

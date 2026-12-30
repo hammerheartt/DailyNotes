@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -29,6 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
+import com.example.dailynotes.GeneralWidgetReceiver
+import com.example.dailynotes.data.AppDatabase
+import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockTab
+import com.example.dailynotes.ui.Panel
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import kotlinx.coroutines.launch
 

@@ -6,12 +6,16 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.dailynotes.widget.redrawWidgets
 import java.time.Duration
 import java.time.ZonedDateTime
 
 private const val MIDNIGHT_WORK = "midnightWork"
 
-/** Redraws the widgets after midnight, so yesterday's ticks disappear. */
+/**
+ * Redraws the widgets after midnight, so yesterday's ticks disappear.
+ * Don't rename or move this class: Android remembers the booked job by the full class name.
+ */
 class MidnightWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 

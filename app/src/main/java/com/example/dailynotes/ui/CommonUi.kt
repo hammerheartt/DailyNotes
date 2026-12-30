@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -15,11 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -53,6 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.dailynotes.R
+import com.example.dailynotes.data.Item
 
 /** The big rounded box that holds the cards or the tasks. */
 @Composable
@@ -121,40 +117,9 @@ fun ScreenHeader(
     }
 }
 
-/** Asks before something is deleted. action is the text of the button that does it. */
-@Composable
-fun ConfirmDialog(
-    title: String,
-    text: String,
-    action: String,
-    onConfirm: () -> Unit,
-    onClose: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm()
-                    onClose()
-                }
-            ) {
-                Text(action)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClose) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
 /** No line under the text field, because the field is a pill. */
 @Composable
-private fun pillFieldColors() = TextFieldDefaults.colors(
+fun pillFieldColors() = TextFieldDefaults.colors(
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
     errorIndicatorColor = Color.Transparent
@@ -223,63 +188,6 @@ fun AddRow(
         shape = CircleShape,
         colors = pillFieldColors(),
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
-    )
-}
-
-@Composable
-fun RenameDialog(
-    title: String,
-    currentName: String,
-    maxLength: Int,
-    onRename: (String) -> Unit,
-    onClose: () -> Unit,
-    isTaken: (String) -> Boolean = { false }
-) {
-    val field = rememberTextFieldState(currentName)
-    val newName = field.text.toString().trim()
-    val showTaken = isTaken(newName)
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = {
-            TextField(
-                state = field,
-                inputTransformation = InputTransformation.maxLength(maxLength),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                isError = showTaken,
-                supportingText = if (showTaken) {
-                    { Text("This name already exists") }
-                } else {
-                    null
-                },
-                shape = CircleShape,
-                colors = pillFieldColors(),
-                modifier = Modifier.focusRequester(focusRequester)
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = newName.isNotEmpty() && !showTaken,
-                onClick = {
-                    onRename(newName)
-                    onClose()
-                }
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClose) {
-                Text("Cancel")
-            }
-        }
     )
 }
 

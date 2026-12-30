@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,6 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.dailynotes.R
+import com.example.dailynotes.data.AppDatabase
+import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockTab
+import com.example.dailynotes.data.Item
+import com.example.dailynotes.data.hasTitle
+import com.example.dailynotes.widget.redrawWidgets
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate

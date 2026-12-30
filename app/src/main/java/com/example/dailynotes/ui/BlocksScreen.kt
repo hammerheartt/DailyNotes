@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -40,6 +40,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.dailynotes.R
+import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockTab
+import com.example.dailynotes.data.Item
+import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
+import com.example.dailynotes.data.hasTitle
 import java.time.LocalDate
 
 const val PREVIEW_ITEM_COUNT = 3

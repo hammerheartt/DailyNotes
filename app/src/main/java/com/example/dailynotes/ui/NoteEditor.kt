@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.example.dailynotes.data.MAX_NOTE_LENGTH
 import kotlinx.coroutines.flow.drop
 
 /** One big text field. There is no save button, every change is saved right away. */

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.example.dailynotes.ui.MainScreen
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 
 class MainActivity : ComponentActivity() {

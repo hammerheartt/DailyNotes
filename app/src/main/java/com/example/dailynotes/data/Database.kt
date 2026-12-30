@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.data
 
 import android.content.Context
 import androidx.room3.ColumnTypeConverter

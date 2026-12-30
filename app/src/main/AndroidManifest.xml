@@ -23,7 +23,7 @@
         </activity>
 
         <activity
-            android:name=".WidgetConfigActivity"
+            android:name=".widget.WidgetConfigActivity"
             android:exported="true"
             android:theme="@style/Theme.DailyNotes.Dialog">
             <intent-filter>
@@ -32,7 +32,7 @@
         </activity>
 
         <activity
-            android:name=".AddItemActivity"
+            android:name=".widget.AddItemActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"
@@ -41,7 +41,7 @@
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <activity
-            android:name=".WidgetSettingsActivity"
+            android:name=".widget.WidgetSettingsActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"

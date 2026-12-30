@@ -1,4 +1,4 @@
-package com.example.dailynotes
+package com.example.dailynotes.data
 
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
