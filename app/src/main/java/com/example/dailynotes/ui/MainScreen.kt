@@ -18,12 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,27 +31,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.dailynotes.R
-import com.example.dailynotes.data.AppDatabase
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.hasTitle
 import com.example.dailynotes.widget.redrawWidgets
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.minutes
 
+/** Picks the tab and the screen. The data and all changes are in MainViewModel. */
 @Composable
-fun MainScreen() {
+fun MainScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
-    val dao = remember { AppDatabase.get(context).blockDao() }
-    val scope = rememberCoroutineScope()
 
-    val allBlocks by remember { dao.getAllBlocks() }.collectAsState(initial = emptyList())
-    val allItems by remember { dao.getItems() }.collectAsState(initial = emptyList())
+    // WithLifecycle: stops listening while the app is in the background.
+    val allBlocks by viewModel.blocks.collectAsStateWithLifecycle()
+    val allItems by viewModel.items.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableStateOf(BlockTab.DAILY) }
     var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -77,17 +74,9 @@ fun MainScreen() {
         redrawWidgets(context)
     }
 
-    fun save(change: suspend () -> Unit) {
-        scope.launch {
-            change()
-            redrawWidgets(context)
-        }
-    }
-
     fun setDone(item: Item, isChecked: Boolean) {
         today = LocalDate.now()
-        val newLastDone = if (isChecked) today else null
-        save { dao.setLastDone(item.id, newLastDone) }
+        viewModel.setDone(item, isChecked)
     }
 
     val openBlock = allBlocks.find { it.id == openBlockId }
@@ -120,12 +109,8 @@ fun MainScreen() {
         if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
-                onImport = { backup ->
-                    save { dao.replaceEverything(backup.blocks, backup.items) }
-                },
-                onDeleteEverything = {
-                    save { dao.deleteEverything() }
-                },
+                onImport = { backup -> viewModel.importBackup(backup) },
+                onDeleteEverything = { viewModel.deleteEverything() },
                 modifier = modifier
             )
         } else if (openBlock == null) {
@@ -140,7 +125,7 @@ fun MainScreen() {
                     onShowPausedChange = { showPaused = it },
                     onAddBlock = { title, isNote ->
                         val note = if (isNote) "" else null
-                        save { dao.addBlock(Block(title = title, tab = tab, note = note)) }
+                        viewModel.addBlock(Block(title = title, tab = tab, note = note))
                     },
                     onOpenBlock = { block -> openBlockId = block.id },
                     onDoneChange = { item, isChecked -> setDone(item, isChecked) },
@@ -153,27 +138,16 @@ fun MainScreen() {
                 blockItems = allItems.filter { it.blockId == openBlock.id },
                 today = today,
                 onBack = { openBlockId = null },
-                onAddItem = { text ->
-                    save { dao.addItem(Item(blockId = openBlock.id, text = text)) }
-                },
+                onAddItem = { text -> viewModel.addItem(Item(blockId = openBlock.id, text = text)) },
                 onDoneChange = { item, isChecked -> setDone(item, isChecked) },
-                onRenameItem = { item, newText ->
-                    save { dao.renameItem(item, newText) }
-                },
-                onDeleteItem = { item ->
-                    save { dao.deleteItem(item) }
-                },
-                // Not through save: it runs on every key press, and widgets don't show notes.
-                onSaveNote = { text -> dao.setNote(openBlock.id, text) },
+                onRenameItem = { item, newText -> viewModel.renameItem(item, newText) },
+                onDeleteItem = { item -> viewModel.deleteItem(item) },
+                onSaveNote = { text -> viewModel.saveNote(openBlock, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
-                onRenameBlock = { newTitle ->
-                    save { dao.renameBlock(openBlock.id, newTitle) }
-                },
-                onActiveChange = { isActive ->
-                    save { dao.setActive(openBlock.id, isActive) }
-                },
+                onRenameBlock = { newTitle -> viewModel.renameBlock(openBlock, newTitle) },
+                onActiveChange = { isActive -> viewModel.setActive(openBlock, isActive) },
                 onDeleteBlock = {
-                    save { dao.deleteBlock(openBlock) }
+                    viewModel.deleteBlock(openBlock)
                     openBlockId = null
                 },
                 modifier = modifier

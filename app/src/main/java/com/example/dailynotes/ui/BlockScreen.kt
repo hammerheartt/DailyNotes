@@ -33,7 +33,7 @@ fun BlockScreen(
     onDoneChange: (Item, Boolean) -> Unit,
     onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
-    onSaveNote: suspend (String) -> Unit,
+    onSaveNote: (String) -> Unit,
     isTitleTaken: (String) -> Boolean,
     onRenameBlock: (String) -> Unit,
     onActiveChange: (Boolean) -> Unit,
