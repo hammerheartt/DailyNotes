@@ -156,7 +156,7 @@ fun MainScreen() {
                 onDeleteItem = { item ->
                     save { dao.deleteItem(item) }
                 },
-                // Not through save: it runs on every key press, and widgets don't show notes yet.
+                // Not through save: it runs on every key press, and widgets don't show notes.
                 onSaveNote = { text -> dao.setNote(openBlock.id, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
                 onRenameBlock = { newTitle ->
