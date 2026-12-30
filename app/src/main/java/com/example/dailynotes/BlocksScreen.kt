@@ -1,6 +1,5 @@
 package com.example.dailynotes
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,7 +47,6 @@ fun BlocksScreen(
     onAddBlock: (String) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
@@ -58,19 +56,13 @@ fun BlocksScreen(
         val halfHeight = maxHeight / 2
 
         Column {
-            Row(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
-                AddRow(
-                    hint = "New list",
-                    maxLength = MAX_BLOCK_TITLE_LENGTH,
-                    onAdd = onAddBlock,
-                    isTaken = { name -> blocks.hasTitle(name, tab) },
-                    modifier = Modifier.weight(1f)
-                )
-                // The field is 56dp high and the icon 40dp, so 8dp puts it in the middle.
-                Box(modifier = Modifier.padding(start = 4.dp, top = 8.dp)) {
-                    IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
-                }
-            }
+            AddRow(
+                hint = "New list",
+                maxLength = MAX_BLOCK_TITLE_LENGTH,
+                onAdd = onAddBlock,
+                isTaken = { name -> blocks.hasTitle(name, tab) },
+                modifier = Modifier.padding(12.dp)
+            )
 
             // weight: takes all the space that the Paused panel leaves free.
             Panel(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -183,6 +175,9 @@ fun BlockGrid(
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp)
                 )
                 for (item in previewItems) {
+                    if (item != previewItems.first()) {
+                        RowLine(Modifier.padding(horizontal = 12.dp))
+                    }
                     val isFaded = hasMore && item == previewItems.last()
                     ItemRow(
                         item = item,

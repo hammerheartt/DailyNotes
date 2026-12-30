@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,7 @@ fun SettingsScreen(
             scope.launch {
                 backupToImport = readBackup(context, file)
                 message = if (backupToImport == null) {
-                    "This file is not a DailyNotes backup. Nothing was changed."
+                    "Not a DailyNotes backup."
                 } else {
                     ""
                 }
@@ -82,16 +83,18 @@ fun SettingsScreen(
         }
 
         Panel(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingsRow("Export", "Save all lists and tasks to a file") {
+            SettingsRow("Export") {
                 saveFile.launch("dailynotes-${LocalDate.now()}.json")
             }
-            SettingsRow("Import", "Replace everything with the data from a file") {
+            RowLine(Modifier.padding(horizontal = 20.dp))
+            SettingsRow("Import") {
                 // Some phones don't know the .json type, so allow plain text and unknown files too.
                 openFile.launch(
                     arrayOf("application/json", "text/*", "application/octet-stream")
                 )
             }
-            SettingsRow("Delete everything", "Delete all lists and tasks") {
+            RowLine(Modifier.padding(horizontal = 20.dp))
+            SettingsRow("Delete everything", color = MaterialTheme.colorScheme.error) {
                 askDelete = true
             }
         }
@@ -105,8 +108,8 @@ fun SettingsScreen(
 
     backupToImport?.let { backup ->
         ConfirmDialog(
-            text = "This deletes everything you have now and puts in the data from the file " +
-                "(lists: ${backup.blocks.size}, tasks: ${backup.items.size}).",
+            title = "Replace everything?",
+            text = "In the file: ${backup.blocks.size} lists, ${backup.items.size} tasks.",
             action = "Replace",
             onConfirm = {
                 onImport(backup)
@@ -118,12 +121,12 @@ fun SettingsScreen(
 
     if (askDelete) {
         ConfirmDialog(
-            text = "This deletes all lists and tasks in both tabs. " +
-                "Only an exported file can bring them back.",
+            title = "Delete everything?",
+            text = "This can't be undone.",
             action = "Delete",
             onConfirm = {
                 onDeleteEverything()
-                message = "Everything was deleted."
+                message = "Deleted."
             },
             onClose = { askDelete = false }
         )
@@ -131,24 +134,25 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsRow(title: String, description: String, onClick: () -> Unit) {
-    Column(
+private fun SettingsRow(
+    title: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = color,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp)
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    )
 }
 
 @Composable
 private fun ConfirmDialog(
+    title: String,
     text: String,
     action: String,
     onConfirm: () -> Unit,
@@ -156,7 +160,7 @@ private fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Are you sure?") },
+        title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
             TextButton(

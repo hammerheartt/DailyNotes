@@ -29,7 +29,10 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = ActiveGrey,
     onSecondaryContainer = BrightGrey,
 
-    outline = DimGrey
+    outline = DimGrey,
+    outlineVariant = LineGrey, // HorizontalDivider
+
+    error = SoftRed
 )
 
 /** The app is always dark, also when the phone uses light mode. */

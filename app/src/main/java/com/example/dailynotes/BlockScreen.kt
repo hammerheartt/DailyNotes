@@ -81,6 +81,9 @@ fun BlockScreen(
         Panel(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
             LazyColumn(contentPadding = PaddingValues(8.dp)) {
                 items(blockItems, key = { it.id }) { item ->
+                    if (item != blockItems.first()) {
+                        RowLine(Modifier.padding(horizontal = 12.dp))
+                    }
                     ItemRow(
                         item = item,
                         isDone = block.isDone(item, today),

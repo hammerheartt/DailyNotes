@@ -94,7 +94,7 @@ fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) 
 
     Column(modifier = modifier) {
         Text(
-            text = "Which list should the widget show?",
+            text = "Choose a list",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(12.dp)
@@ -119,7 +119,7 @@ fun ChooseBlockScreen(onChoose: (Block) -> Unit, modifier: Modifier = Modifier) 
                     if (tabBlocks.isEmpty()) {
                         item {
                             Text(
-                                text = "No lists here. Add one in the app first.",
+                                text = "No lists yet.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

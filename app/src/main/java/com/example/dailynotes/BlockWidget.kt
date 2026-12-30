@@ -37,6 +37,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -114,11 +115,16 @@ class BlockWidget : GlanceAppWidget() {
             val allItems by remember { dao.getItems() }.collectAsState(firstItems)
             val today by widgetToday.collectAsState()
 
-            WidgetContent(
-                block = blocks.find { it.id == blockId },
-                blockItems = allItems.filter { it.blockId == blockId },
-                today = today
-            )
+            if (blockId == null) {
+                // A new widget: no list is chosen yet, so draw only the empty box.
+                Box(modifier = GlanceModifier.fillMaxSize().background(DarkGrey)) {}
+            } else {
+                WidgetContent(
+                    block = blocks.find { it.id == blockId },
+                    blockItems = allItems.filter { it.blockId == blockId },
+                    today = today
+                )
+            }
         }
     }
 }

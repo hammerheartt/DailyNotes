@@ -111,6 +111,9 @@ fun WidgetSettings(
                     contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp)
                 ) {
                     items(blockItems, key = { it.id }) { item ->
+                        if (item != blockItems.first()) {
+                            RowLine(Modifier.padding(end = 12.dp))
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(text = item.text, modifier = Modifier.weight(1f))
                             IconAction(R.drawable.ic_edit, "Edit task") { editedItem = item }
