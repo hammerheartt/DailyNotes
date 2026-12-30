@@ -9,8 +9,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** Goes up if the file format changes, so the app can recognize older files. */
-private const val BACKUP_VERSION = 1
+/** Goes up if the file format changes. Version 1 had no notes, it can still be imported. */
+private const val BACKUP_VERSION = 2
 
 class Backup(val blocks: List<Block>, val items: List<Item>)
 
@@ -53,7 +53,7 @@ private fun Backup.toJson(): String {
                 JSONObject()
                     .put("id", item.id)
                     .put("text", item.text)
-                    // If lastDone is null, put leaves it out of the file.
+                    // If the value is null, put leaves it out of the file. Same for note below.
                     .put("lastDone", item.lastDone?.toString())
             )
         }
@@ -63,6 +63,7 @@ private fun Backup.toJson(): String {
                 .put("title", block.title)
                 .put("tab", block.tab.name)
                 .put("isActive", block.isActive)
+                .put("note", block.note)
                 .put("tasks", tasks)
         )
     }
@@ -75,7 +76,7 @@ private fun Backup.toJson(): String {
 /** Throws an exception if something is missing or wrong. */
 private fun parseBackup(text: String): Backup {
     val root = JSONObject(text)
-    require(root.getInt("version") == BACKUP_VERSION)
+    require(root.getInt("version") in 1..BACKUP_VERSION)
 
     val blocks = mutableListOf<Block>()
     val items = mutableListOf<Item>()
@@ -87,7 +88,8 @@ private fun parseBackup(text: String): Backup {
             id = list.getInt("id"),
             title = list.getString("title"),
             tab = BlockTab.valueOf(list.getString("tab")),
-            isActive = list.getBoolean("isActive")
+            isActive = list.getBoolean("isActive"),
+            note = if (list.has("note")) list.getString("note") else null
         )
         blocks.add(block)
 

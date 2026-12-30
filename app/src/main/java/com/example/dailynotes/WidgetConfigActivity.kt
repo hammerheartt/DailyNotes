@@ -94,7 +94,7 @@ fun ChooseBlockScreen(tab: BlockTab, onChoose: (Block) -> Unit, modifier: Modifi
     val context = LocalContext.current
     val dao = remember { AppDatabase.get(context).blockDao() }
     val blocks by remember { dao.getAllBlocks() }.collectAsState(initial = emptyList())
-    val tabBlocks = blocks.filter { it.isActive && it.tab == tab }
+    val tabBlocks = blocks.filter { it.isActive && it.tab == tab && !it.isNote }
 
     Column(modifier = modifier) {
         Text(

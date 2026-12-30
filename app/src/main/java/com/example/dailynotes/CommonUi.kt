@@ -109,7 +109,8 @@ fun AddRow(
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = false,
-    isTaken: (String) -> Boolean = { false }
+    isTaken: (String) -> Boolean = { false },
+    leadingIcon: (@Composable () -> Unit)? = null
 ) {
     var newText by remember { mutableStateOf("") }
     val showTaken = isTaken(newText.trim())
@@ -132,6 +133,7 @@ fun AddRow(
         value = newText,
         onValueChange = { newText = it.take(maxLength) },
         placeholder = { Text(hint) },
+        leadingIcon = leadingIcon,
         trailingIcon = {
             Button(
                 onClick = {

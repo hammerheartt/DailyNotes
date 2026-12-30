@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,12 +35,14 @@ fun BlockScreen(
     onDoneChange: (Item, Boolean) -> Unit,
     onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
+    onSaveNote: suspend (String) -> Unit,
     isTitleTaken: (String) -> Boolean,
     onRenameBlock: (String) -> Unit,
     onActiveChange: (Boolean) -> Unit,
     onDeleteBlock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val kind = if (block.isNote) "note" else "list"
     var askDelete by remember { mutableStateOf(false) }
     var renameBlock by remember { mutableStateOf(false) }
     var editedItem by remember { mutableStateOf<Item?>(null) }
@@ -62,7 +65,7 @@ fun BlockScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
             )
-            IconAction(R.drawable.ic_edit, "Rename list") { renameBlock = true }
+            IconAction(R.drawable.ic_edit, "Rename $kind") { renameBlock = true }
             if (block.tab == BlockTab.DAILY) {
                 if (block.isActive) {
                     IconAction(R.drawable.ic_pause, "Pause") { onActiveChange(false) }
@@ -70,35 +73,48 @@ fun BlockScreen(
                     IconAction(R.drawable.ic_play, "Resume") { onActiveChange(true) }
                 }
             }
-            IconAction(R.drawable.ic_delete, "Delete list") { askDelete = true }
+            IconAction(R.drawable.ic_delete, "Delete $kind") { askDelete = true }
         }
 
-        AddRow(
-            hint = "New task",
-            maxLength = MAX_ITEM_TEXT_LENGTH,
-            onAdd = onAddItem,
-            modifier = Modifier.padding(12.dp)
-        )
+        if (block.note != null) {
+            // imePadding: the panel ends above the keyboard, so you see what you type.
+            Panel(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .imePadding()
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp)
+            ) {
+                NoteEditor(note = block.note, onSave = onSaveNote)
+            }
+        } else {
+            AddRow(
+                hint = "New task",
+                maxLength = MAX_ITEM_TEXT_LENGTH,
+                onAdd = onAddItem,
+                modifier = Modifier.padding(12.dp)
+            )
 
-        Panel(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .closeKeyboardOnTouch()
-                .padding(horizontal = 12.dp)
-        ) {
-            LazyColumn(contentPadding = PaddingValues(8.dp)) {
-                items(blockItems, key = { it.id }) { item ->
-                    if (item != blockItems.first()) {
-                        RowLine(Modifier.padding(horizontal = 12.dp))
+            Panel(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .closeKeyboardOnTouch()
+                    .padding(horizontal = 12.dp)
+            ) {
+                LazyColumn(contentPadding = PaddingValues(8.dp)) {
+                    items(blockItems, key = { it.id }) { item ->
+                        if (item != blockItems.first()) {
+                            RowLine(Modifier.padding(horizontal = 12.dp))
+                        }
+                        ItemRow(
+                            item = item,
+                            isDone = block.isDone(item, today),
+                            onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
+                            onEdit = { editedItem = item },
+                            onDelete = { onDeleteItem(item) }
+                        )
                     }
-                    ItemRow(
-                        item = item,
-                        isDone = block.isDone(item, today),
-                        onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
-                        onEdit = { editedItem = item },
-                        onDelete = { onDeleteItem(item) }
-                    )
                 }
             }
         }
@@ -106,7 +122,7 @@ fun BlockScreen(
 
     if (renameBlock) {
         RenameDialog(
-            title = "Rename list",
+            title = "Rename $kind",
             currentName = block.title,
             maxLength = MAX_BLOCK_TITLE_LENGTH,
             onRename = onRenameBlock,
@@ -129,7 +145,9 @@ fun BlockScreen(
         AlertDialog(
             onDismissRequest = { askDelete = false },
             title = { Text("Are you sure?") },
-            text = { Text("This deletes \"${block.title}\" and all its tasks.") },
+            text = {
+                Text("This deletes \"${block.title}\"" + if (block.isNote) "." else " and all its tasks.")
+            },
             confirmButton = {
                 TextButton(onClick = onDeleteBlock) {
                     Text("Delete")

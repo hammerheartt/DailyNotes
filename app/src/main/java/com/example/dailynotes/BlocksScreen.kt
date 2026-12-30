@@ -21,12 +21,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,12 +50,13 @@ fun BlocksScreen(
     today: LocalDate,
     showInactive: Boolean,
     onShowInactiveChange: (Boolean) -> Unit,
-    onAddBlock: (String) -> Unit,
+    onAddBlock: (title: String, isNote: Boolean) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (activeBlocks, inactiveBlocks) = blocks.partition { it.isActive }
+    var addNote by rememberSaveable { mutableStateOf(false) }
 
     // BoxWithConstraints tells how much space there is (maxHeight).
     BoxWithConstraints(modifier = modifier) {
@@ -57,10 +64,22 @@ fun BlocksScreen(
 
         Column {
             AddRow(
-                hint = "New list",
+                hint = if (addNote) "New note" else "New list",
                 maxLength = MAX_BLOCK_TITLE_LENGTH,
-                onAdd = onAddBlock,
+                onAdd = { title -> onAddBlock(title, addNote) },
                 isTaken = { name -> blocks.hasTitle(name, tab) },
+                // Only General can have notes. The icon shows what Add makes now, a tap switches it.
+                leadingIcon = if (tab == BlockTab.GENERAL) {
+                    {
+                        IconAction(
+                            icon = if (addNote) R.drawable.ic_note else R.drawable.ic_checked,
+                            description = if (addNote) "Switch to list" else "Switch to note",
+                            onClick = { addNote = !addNote }
+                        )
+                    }
+                } else {
+                    null
+                },
                 modifier = Modifier.padding(12.dp)
             )
 
@@ -180,6 +199,9 @@ fun BlockGrid(
                         .fillMaxWidth()
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp)
                 )
+                if (block.note != null) {
+                    NotePreview(block.note, cardColor)
+                }
                 for (item in previewItems) {
                     val isFaded = hasMore && item == previewItems.last()
                     ItemRow(
@@ -195,8 +217,34 @@ fun BlockGrid(
     }
 }
 
-/** Draws the content, then covers it with color: nothing at the top, fully covered at the bottom. */
+/** The first lines of a note. They fade out if there is more text. */
+@Composable
+private fun NotePreview(note: String, cardColor: Color) {
+    var hasMore by remember { mutableStateOf(false) }
+
+    Text(
+        text = note,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 5,
+        onTextLayout = { hasMore = it.hasVisualOverflow },
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .drawWithContent {
+                drawContent()
+                if (hasMore) drawFade(cardColor, start = 0.5f)
+            }
+    )
+}
+
 private fun Modifier.fadeOut(color: Color): Modifier = drawWithContent {
     drawContent()
-    drawRect(Brush.verticalGradient(listOf(color.copy(alpha = 0f), color)))
+    drawFade(color, start = 0f)
+}
+
+/**
+ * Covers what is already drawn with color: nothing at start, fully covered at the bottom.
+ * start is a part of the height: 0 is the top, 0.5 the middle.
+ */
+private fun DrawScope.drawFade(color: Color, start: Float) {
+    drawRect(Brush.verticalGradient(start to color.copy(alpha = 0f), 1f to color))
 }

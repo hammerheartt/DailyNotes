@@ -12,7 +12,9 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
 import androidx.room3.Update
+import androidx.room3.migration.Migration
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -32,6 +34,9 @@ interface BlockDao {
 
     @Query("UPDATE Block SET title = :title WHERE id = :blockId")
     suspend fun renameBlock(blockId: Int, title: String)
+
+    @Query("UPDATE Block SET note = :note WHERE id = :blockId")
+    suspend fun setNote(blockId: Int, note: String)
 
     @Delete
     suspend fun deleteBlock(block: Block)
@@ -75,7 +80,12 @@ class DateConverter {
     fun textToDate(text: String?): LocalDate? = text?.let { LocalDate.parse(it) }
 }
 
-@Database(entities = [Block::class, Item::class], version = 1, exportSchema = false)
+/** Version 2: a block can be a text note. Old blocks get null, so they stay lists. */
+private val MIGRATION_1_2 = Migration(1, 2) { connection ->
+    connection.execSQL("ALTER TABLE Block ADD COLUMN note TEXT")
+}
+
+@Database(entities = [Block::class, Item::class], version = 2, exportSchema = false)
 @ColumnTypeConverters(DateConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun blockDao(): BlockDao
@@ -90,6 +100,7 @@ abstract class AppDatabase : RoomDatabase() {
                 "dailynotes.db"
             )
                 .setDriver(AndroidSQLiteDriver())
+                .addMigrations(MIGRATION_1_2)
                 .build()
                 .also { instance = it }
         }

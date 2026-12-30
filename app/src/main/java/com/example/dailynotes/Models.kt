@@ -8,17 +8,22 @@ import java.time.LocalDate
 
 const val MAX_BLOCK_TITLE_LENGTH = 30
 const val MAX_ITEM_TEXT_LENGTH = 100
+const val MAX_NOTE_LENGTH = 5000
 
 /** label is the name on the screen. The database stores DAILY and GENERAL, so don't rename those. */
 enum class BlockTab(val label: String) { DAILY("Daily"), GENERAL("General") }
 
+/** A block is a list with items, or a text note (only in General). note is null for a list. */
 @Entity
 data class Block(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val title: String,
     val tab: BlockTab = BlockTab.DAILY,
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val note: String? = null
 ) {
+    val isNote: Boolean get() = note != null
+
     /** Daily ticks count only for one day. General ticks stay until they are removed. */
     fun isDone(item: Item, today: LocalDate): Boolean = when (tab) {
         BlockTab.DAILY -> item.lastDone == today

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -106,7 +107,8 @@ fun MainScreen() {
             )
         }
     ) { innerPadding ->
-        val modifier = Modifier.padding(innerPadding)
+        // consumeWindowInsets: the note's imePadding must not count the bottom bar a second time.
+        val modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
 
         if (showSettings) {
             SettingsScreen(
@@ -129,8 +131,9 @@ fun MainScreen() {
                     today = today,
                     showInactive = showInactive,
                     onShowInactiveChange = { showInactive = it },
-                    onAddBlock = { title ->
-                        save { dao.addBlock(Block(title = title, tab = tab)) }
+                    onAddBlock = { title, isNote ->
+                        val note = if (isNote) "" else null
+                        save { dao.addBlock(Block(title = title, tab = tab, note = note)) }
                     },
                     onOpenBlock = { block -> openBlockId = block.id },
                     onDoneChange = { item, isChecked -> setDone(item, isChecked) },
@@ -153,6 +156,8 @@ fun MainScreen() {
                 onDeleteItem = { item ->
                     save { dao.deleteItem(item) }
                 },
+                // Not through save: it runs on every key press, and widgets don't show notes yet.
+                onSaveNote = { text -> dao.setNote(openBlock.id, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
                 onRenameBlock = { newTitle ->
                     save { dao.renameBlock(openBlock.id, newTitle) }

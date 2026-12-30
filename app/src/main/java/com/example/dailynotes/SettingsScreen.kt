@@ -107,9 +107,10 @@ fun SettingsScreen(
     }
 
     backupToImport?.let { backup ->
+        val (notes, lists) = backup.blocks.partition { it.isNote }
         ConfirmDialog(
             title = "Replace everything?",
-            text = "In the file: ${backup.blocks.size} lists, ${backup.items.size} tasks.",
+            text = "In the file: ${lists.size} lists, ${backup.items.size} tasks, ${notes.size} notes.",
             action = "Replace",
             onConfirm = {
                 onImport(backup)
