@@ -65,7 +65,12 @@ fun BlocksScreen(
             )
 
             // weight: takes all the space that the Paused panel leaves free.
-            Panel(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Panel(
+                modifier = Modifier
+                    .weight(1f)
+                    .closeKeyboardOnTouch()
+                    .padding(horizontal = 12.dp)
+            ) {
                 BlockGrid(
                     blocks = activeBlocks,
                     allItems = allItems,
@@ -80,6 +85,7 @@ fun BlocksScreen(
                 // As high as its content, but never more than half of the screen.
                 Panel(
                     modifier = Modifier
+                        .closeKeyboardOnTouch()
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp)
                         .heightIn(max = halfHeight)
                 ) {
@@ -175,9 +181,6 @@ fun BlockGrid(
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp)
                 )
                 for (item in previewItems) {
-                    if (item != previewItems.first()) {
-                        RowLine(Modifier.padding(horizontal = 12.dp))
-                    }
                     val isFaded = hasMore && item == previewItems.last()
                     ItemRow(
                         item = item,

@@ -1,6 +1,8 @@
 package com.example.dailynotes
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,9 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -49,6 +55,22 @@ import androidx.compose.ui.unit.dp
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(24.dp), modifier = modifier) {
         Column(content = content)
+    }
+}
+
+/**
+ * Any touch here closes the keyboard, and still does its normal job (tick, scroll, open).
+ * Put it on everything around a text field, but not on the field itself.
+ */
+@Composable
+fun Modifier.closeKeyboardOnTouch(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return pointerInput(focusManager) {
+        awaitEachGesture {
+            // Initial: we see the touch before the buttons inside do, and we don't use it up.
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            focusManager.clearFocus()
+        }
     }
 }
 
@@ -125,7 +147,10 @@ fun AddRow(
             null
         },
         // The Done key on the keyboard does the same as the Add button.
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Done
+        ),
         keyboardActions = KeyboardActions(onDone = { add() }),
         shape = CircleShape,
         colors = pillFieldColors(),
@@ -159,6 +184,7 @@ fun RenameDialog(
                 state = field,
                 inputTransformation = InputTransformation.maxLength(maxLength),
                 lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 isError = showTaken,
                 supportingText = if (showTaken) {
                     { Text("This name already exists") }

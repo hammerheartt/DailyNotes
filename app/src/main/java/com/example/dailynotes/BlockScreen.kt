@@ -49,7 +49,9 @@ fun BlockScreen(
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp)
+            modifier = Modifier
+                .closeKeyboardOnTouch()
+                .padding(start = 8.dp, top = 8.dp, end = 8.dp)
         ) {
             IconAction(R.drawable.ic_back, "Back", onBack)
             Text(
@@ -78,7 +80,13 @@ fun BlockScreen(
             modifier = Modifier.padding(12.dp)
         )
 
-        Panel(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
+        Panel(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .closeKeyboardOnTouch()
+                .padding(horizontal = 12.dp)
+        ) {
             LazyColumn(contentPadding = PaddingValues(8.dp)) {
                 items(blockItems, key = { it.id }) { item ->
                     if (item != blockItems.first()) {

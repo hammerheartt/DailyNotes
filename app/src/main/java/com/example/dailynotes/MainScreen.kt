@@ -98,7 +98,10 @@ fun MainScreen() {
                     showSettings = false
                 },
                 // navigationBarsPadding: stay above Android's own buttons.
-                modifier = Modifier.navigationBarsPadding().padding(12.dp),
+                modifier = Modifier
+                    .closeKeyboardOnTouch()
+                    .navigationBarsPadding()
+                    .padding(12.dp),
                 onOpenSettings = {
                     openBlockId = null
                     showSettings = true
