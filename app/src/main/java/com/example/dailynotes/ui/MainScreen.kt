@@ -3,6 +3,7 @@ package com.example.dailynotes.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +90,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     val openBlock = allBlocks.find { it.id == openBlockId }
     val messageBar = remember { SnackbarHostState() }
+    val savedTabs = rememberSaveableStateHolder()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -108,12 +112,6 @@ fun MainScreen(viewModel: MainViewModel) {
                     openBlockId = null
                     showSettings = false
                     showSearch = false
-                },
-                onOpenSearch = {
-                    openBlockId = null
-                    showSettings = false
-                    showSearch = true
-                    searchText = ""
                 },
                 onOpenSettings = {
                     openBlockId = null
@@ -152,8 +150,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 modifier = modifier
             )
         } else if (openBlock == null) {
-            // key: each tab gets its own text field and scroll position.
-            key(tab) {
+            savedTabs.KeepTab(tab) {
                 BlocksScreen(
                     tab = tab,
                     blocks = allBlocks.filter { it.tab == tab },
@@ -161,6 +158,10 @@ fun MainScreen(viewModel: MainViewModel) {
                     today = today,
                     showPaused = showPaused,
                     onShowPausedChange = { showPaused = it },
+                    onOpenSearch = {
+                        showSearch = true
+                        searchText = ""
+                    },
                     onAddBlock = { title, isNote ->
                         val note = if (isNote) "" else null
                         viewModel.addBlock(Block(title = title, tab = tab, note = note))
@@ -199,20 +200,26 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 }
 
-/** The tabs in the middle, search on the left and the settings gear on the right. */
+/** Keeps the scroll position of each tab while something else is on the screen. */
+@Composable
+fun SaveableStateHolder.KeepTab(tab: BlockTab, content: @Composable () -> Unit) {
+    // key: without it Compose reuses the screen of the other tab, and the position gets lost.
+    key(tab) {
+        SaveableStateProvider(tab, content)
+    }
+}
+
+/** The tabs in the middle and the settings gear on the right. */
 @Composable
 fun BottomBar(
     selected: BlockTab?,
     onSelect: (BlockTab) -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        // The same weight on both sides keeps the tabs in the center.
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
-            IconAction(R.drawable.ic_search, "Search", onOpenSearch)
-        }
+        // As wide as the gear's side, so the tabs stay in the center.
+        Spacer(modifier = Modifier.weight(1f))
         TabBar(selected = selected, onSelect = onSelect, modifier = Modifier.weight(4f))
         Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
             IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** Asks before something is deleted. action is the text of the button that does it. */
@@ -49,19 +50,27 @@ fun ConfirmDialog(
     )
 }
 
+/** Asks for a name, for something new or to rename something. action is the text of the save button. */
 @Composable
-fun RenameDialog(
+fun NameDialog(
     title: String,
-    currentName: String,
     maxLength: Int,
-    onRename: (String) -> Unit,
+    onSave: (String) -> Unit,
     onClose: () -> Unit,
+    currentName: String = "",
+    action: String = "Save",
     isTaken: (String) -> Boolean = { false }
 ) {
     val field = rememberTextFieldState(currentName)
     val newName = field.text.toString().trim()
     val showTaken = isTaken(newName)
+    val canSave = newName.isNotEmpty() && !showTaken
     val focusRequester = remember { FocusRequester() }
+
+    fun save() {
+        onSave(newName)
+        onClose()
+    }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -75,7 +84,12 @@ fun RenameDialog(
                 state = field,
                 inputTransformation = InputTransformation.maxLength(maxLength),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                // The Done key on the keyboard does the same as the save button.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                onKeyboardAction = { if (canSave) save() },
                 isError = showTaken,
                 supportingText = if (showTaken) {
                     { Text("This name already exists") }
@@ -88,14 +102,8 @@ fun RenameDialog(
             )
         },
         confirmButton = {
-            TextButton(
-                enabled = newName.isNotEmpty() && !showTaken,
-                onClick = {
-                    onRename(newName)
-                    onClose()
-                }
-            ) {
-                Text("Save")
+            TextButton(enabled = canSave, onClick = { save() }) {
+                Text(action)
             }
         },
         dismissButton = {

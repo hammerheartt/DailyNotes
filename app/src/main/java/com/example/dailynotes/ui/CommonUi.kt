@@ -132,12 +132,9 @@ fun AddRow(
     maxLength: Int,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
-    autoFocus: Boolean = false,
-    isTaken: (String) -> Boolean = { false },
-    leadingIcon: (@Composable () -> Unit)? = null
+    autoFocus: Boolean = false
 ) {
     var newText by rememberSaveable { mutableStateOf("") }
-    val showTaken = isTaken(newText.trim())
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -147,7 +144,7 @@ fun AddRow(
 
     fun add() {
         val text = newText.trim()
-        if (text.isNotEmpty() && !showTaken) {
+        if (text.isNotEmpty()) {
             onAdd(text)
             newText = ""
         }
@@ -157,7 +154,6 @@ fun AddRow(
         value = newText,
         onValueChange = { newText = it.take(maxLength) },
         placeholder = { Text(hint) },
-        leadingIcon = leadingIcon,
         trailingIcon = {
             Button(
                 onClick = {
@@ -166,19 +162,12 @@ fun AddRow(
                     // For when the field has focus, but the keyboard was closed with Back.
                     keyboard?.show()
                 },
-                enabled = !showTaken,
                 modifier = Modifier.padding(end = 8.dp)
             ) {
                 Text("Add")
             }
         },
         singleLine = true,
-        isError = showTaken,
-        supportingText = if (showTaken) {
-            { Text("This name already exists") }
-        } else {
-            null
-        },
         // The Done key on the keyboard does the same as the Add button.
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,

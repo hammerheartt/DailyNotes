@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -12,12 +13,17 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -47,6 +53,7 @@ class ScreensTest {
     )
     private val addedNames = mutableListOf<String>()
     private var isDeleted = false
+    private var isSearchOpen = false
     private val messageBar = SnackbarHostState()
 
     private fun setDone(item: Item, isDone: Boolean) {
@@ -54,16 +61,17 @@ class ScreensTest {
         items = items.map { if (it.id == item.id) newItem else it }
     }
 
-    private fun showGrid() = compose.setContent {
+    private fun showGrid(tab: BlockTab = BlockTab.DAILY) = compose.setContent {
         DailyNotesTheme {
             BlocksScreen(
-                tab = morning.tab,
-                blocks = listOf(morning),
+                tab = tab,
+                blocks = listOf(morning.copy(tab = tab)),
                 allItems = items,
                 today = today,
                 showPaused = false,
                 onShowPausedChange = {},
-                onAddBlock = { title, _ -> addedNames.add(title) },
+                onOpenSearch = { isSearchOpen = true },
+                onAddBlock = { title, isNote -> addedNames.add(if (isNote) "note $title" else title) },
                 onOpenBlock = {},
                 onDoneChange = ::setDone
             )
@@ -119,6 +127,7 @@ class ScreensTest {
     fun takenNameCanNotBeAdded() {
         showGrid()
 
+        compose.onNodeWithContentDescription("New list").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("morning")
         compose.onNodeWithText("This name already exists").assertIsDisplayed()
         compose.onNodeWithText("Add").assertIsNotEnabled()
@@ -126,6 +135,41 @@ class ScreensTest {
         compose.onNode(hasSetTextAction()).performTextInput(" 2")
         compose.onNodeWithText("Add").performClick()
         assertEquals(listOf("morning 2"), addedNames)
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun plusInGeneralAsksForListOrNote() {
+        showGrid(BlockTab.GENERAL)
+        val plus = compose.onNodeWithContentDescription("New list or note")
+
+        plus.performClick()
+        plus.assertDoesNotExist()
+        compose.onNodeWithContentDescription("New note").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Ideas")
+        // The Done key works like the Add button.
+        compose.onNode(hasSetTextAction()).performImeAction()
+
+        plus.performClick()
+        compose.onNodeWithContentDescription("New list").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Shopping")
+        compose.onNodeWithText("Add").performClick()
+
+        assertEquals(listOf("note Ideas", "Shopping"), addedNames)
+    }
+
+    @Test
+    fun tapNextToTheChoicesOnlyClosesThem() {
+        showGrid(BlockTab.GENERAL)
+
+        compose.onNodeWithContentDescription("New list or note").performClick()
+        val newNote = compose.onNodeWithContentDescription("New note").assertIsDisplayed()
+        // On top of a task, which must not be ticked.
+        val task = compose.onNodeWithText("One").fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput { click(task) }
+
+        newNote.assertDoesNotExist()
+        assertTrue(items.all { it.lastDone == null })
     }
 
     @Test
@@ -234,6 +278,61 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Delete list").performClick()
         compose.onNodeWithText("Delete").performClick()
         assertTrue(isDeleted)
+    }
+
+    @Test
+    fun gridKeepsItsPlaceUntilAnotherCardIsFirst() {
+        var blocks by mutableStateOf((1..30).map { Block(id = it, title = "List $it") })
+        var tab by mutableStateOf(BlockTab.DAILY)
+        var isGridShown by mutableStateOf(true)
+        compose.setContent {
+            val saved = rememberSaveableStateHolder()
+            DailyNotesTheme {
+                if (isGridShown) {
+                    saved.KeepTab(tab) {
+                        BlocksScreen(
+                            tab = tab,
+                            blocks = blocks,
+                            allItems = emptyList(),
+                            today = today,
+                            showPaused = false,
+                            onShowPausedChange = {},
+                            onOpenSearch = {},
+                            onAddBlock = { _, _ -> },
+                            onOpenBlock = {},
+                            onDoneChange = { _, _ -> }
+                        )
+                    }
+                }
+            }
+        }
+        // Switching the tab first matters: Compose must not reuse the screen of the other tab.
+        compose.waitForIdle()
+        tab = BlockTab.GENERAL
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+
+        // Like opening a list and going back.
+        isGridShown = false
+        compose.onNodeWithText("List 21").assertDoesNotExist()
+        isGridShown = true
+        compose.onNodeWithText("List 21").assertIsDisplayed()
+
+        // Each tab has its own place.
+        tab = BlockTab.DAILY
+        compose.onNodeWithText("List 1").assertIsDisplayed()
+        tab = BlockTab.GENERAL
+        compose.onNodeWithText("List 21").assertIsDisplayed()
+
+        blocks = listOf(Block(id = 31, title = "New")) + blocks
+        compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun searchButtonAboveTheGridOpensSearch() {
+        showGrid()
+
+        compose.onNodeWithContentDescription("Search").performClick()
+        assertTrue(isSearchOpen)
     }
 
     @Test

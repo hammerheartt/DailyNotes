@@ -1,5 +1,7 @@
 package com.example.dailynotes.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,12 +41,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.dailynotes.R
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
-import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 import com.example.dailynotes.data.hasTitle
 import java.time.LocalDate
 
@@ -58,6 +60,7 @@ fun BlocksScreen(
     today: LocalDate,
     showPaused: Boolean,
     onShowPausedChange: (Boolean) -> Unit,
+    onOpenSearch: () -> Unit,
     onAddBlock: (title: String, isNote: Boolean) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
@@ -66,47 +69,34 @@ fun BlocksScreen(
     val (activeBlocks, pausedBlocks) = blocks.partition { it.isActive }
     // Block id -> its items. Made once, so not every card has to search through all items.
     val itemsByBlock = remember(allItems) { allItems.groupBy { it.blockId } }
-    var addNote by rememberSaveable { mutableStateOf(false) }
 
     // BoxWithConstraints tells how much space there is (maxHeight).
     BoxWithConstraints(modifier = modifier) {
         val halfHeight = maxHeight / 2
 
         Column {
-            AddRow(
-                hint = if (addNote) "New note" else "New list",
-                maxLength = MAX_BLOCK_TITLE_LENGTH,
-                onAdd = { title -> onAddBlock(title, addNote) },
-                isTaken = { name -> blocks.hasTitle(name, tab) },
-                // Only General can have notes. The icon shows what Add makes now, a tap switches it.
-                leadingIcon = if (tab == BlockTab.GENERAL) {
-                    {
-                        IconAction(
-                            icon = if (addNote) R.drawable.ic_note else R.drawable.ic_checked,
-                            description = if (addNote) "Switch to list" else "Switch to note",
-                            onClick = { addNote = !addNote }
-                        )
-                    }
-                } else {
-                    null
-                },
-                modifier = Modifier.padding(12.dp)
-            )
+            // Outside of the grid, so it stays visible while the grid scrolls.
+            ToolRow(onOpenSearch = onOpenSearch)
 
-            // weight: takes all the space that the Paused panel leaves free.
-            Panel(
-                modifier = Modifier
-                    .weight(1f)
-                    .closeKeyboardOnTouch()
-                    .padding(horizontal = 12.dp)
-            ) {
-                BlockGrid(
-                    blocks = activeBlocks,
-                    itemsByBlock = itemsByBlock,
-                    today = today,
-                    onOpenBlock = onOpenBlock,
-                    onDoneChange = onDoneChange,
-                    modifier = Modifier.fillMaxSize()
+            // weight: takes all the space that the other parts leave free.
+            Box(modifier = Modifier.weight(1f)) {
+                Panel(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    BlockGrid(
+                        blocks = activeBlocks,
+                        itemsByBlock = itemsByBlock,
+                        today = today,
+                        onOpenBlock = onOpenBlock,
+                        onDoneChange = onDoneChange,
+                        spaceAtEnd = ADD_BUTTON_SPACE,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                // Drawn over the grid. Only General can have notes.
+                AddButton(
+                    canAddNote = tab == BlockTab.GENERAL,
+                    isTaken = { name -> blocks.hasTitle(name, tab) },
+                    onAdd = onAddBlock,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                 )
             }
 
@@ -114,7 +104,6 @@ fun BlocksScreen(
                 // As high as its content, but never more than half of the screen.
                 Panel(
                     modifier = Modifier
-                        .closeKeyboardOnTouch()
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp)
                         .heightIn(max = halfHeight)
                 ) {
@@ -142,6 +131,17 @@ fun BlocksScreen(
                 }
             }
         }
+    }
+}
+
+/** The tools above the grid, on the right side. */
+@Composable
+private fun ToolRow(onOpenSearch: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.End,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        IconAction(R.drawable.ic_search, "Search", onOpenSearch)
     }
 }
 
@@ -174,21 +174,28 @@ fun BlockGrid(
     today: LocalDate,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    spaceAtEnd: Dp = 8.dp
 ) {
     val cardColor = MaterialTheme.colorScheme.surfaceVariant
     val gridState = rememberLazyGridState()
 
     // Without this the grid stays on the card it was showing, and a new first card is hidden above.
-    LaunchedEffect(blocks.firstOrNull()?.id) {
-        gridState.scrollToItem(0)
+    // The last first card is saved, so coming back from a list or search does not scroll.
+    val firstId = blocks.firstOrNull()?.id
+    var lastFirstId by rememberSaveable { mutableStateOf(firstId) }
+    LaunchedEffect(firstId) {
+        if (firstId != lastFirstId) {
+            lastFirstId = firstId
+            gridState.scrollToItem(0)
+        }
     }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         state = gridState,
         // 8dp here + 4dp around each card = 12dp from the edge of the panel.
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = spaceAtEnd),
         modifier = modifier
     ) {
         items(blocks, key = { it.id }) { block ->

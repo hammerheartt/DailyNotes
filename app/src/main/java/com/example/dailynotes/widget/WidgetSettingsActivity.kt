@@ -33,8 +33,8 @@ import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 import com.example.dailynotes.data.MAX_ITEM_TEXT_LENGTH
 import com.example.dailynotes.data.hasTitle
 import com.example.dailynotes.ui.IconAction
+import com.example.dailynotes.ui.NameDialog
 import com.example.dailynotes.ui.Panel
-import com.example.dailynotes.ui.RenameDialog
 import com.example.dailynotes.ui.RowLine
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import kotlinx.coroutines.launch
@@ -140,22 +140,22 @@ fun WidgetSettings(
     }
 
     if (renameBlock) {
-        RenameDialog(
+        NameDialog(
             title = "Rename list",
             currentName = block.title,
             maxLength = MAX_BLOCK_TITLE_LENGTH,
-            onRename = onRenameBlock,
+            onSave = onRenameBlock,
             onClose = { renameBlock = false },
             isTaken = isTitleTaken
         )
     }
 
     editedItem?.let { item ->
-        RenameDialog(
+        NameDialog(
             title = "Edit task",
             currentName = item.text,
             maxLength = MAX_ITEM_TEXT_LENGTH,
-            onRename = { newText -> onRenameItem(item, newText) },
+            onSave = { newText -> onRenameItem(item, newText) },
             onClose = { editedItem = null }
         )
     }

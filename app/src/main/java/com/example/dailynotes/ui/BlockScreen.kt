@@ -133,22 +133,22 @@ fun BlockScreen(
     }
 
     if (renameBlock) {
-        RenameDialog(
+        NameDialog(
             title = "Rename $kind",
             currentName = block.title,
             maxLength = MAX_BLOCK_TITLE_LENGTH,
-            onRename = onRenameBlock,
+            onSave = onRenameBlock,
             onClose = { renameBlock = false },
             isTaken = isTitleTaken
         )
     }
 
     editedItem?.let { item ->
-        RenameDialog(
+        NameDialog(
             title = "Edit task",
             currentName = item.text,
             maxLength = MAX_ITEM_TEXT_LENGTH,
-            onRename = { newText -> onRenameItem(item, newText) },
+            onSave = { newText -> onRenameItem(item, newText) },
             onClose = { editedItem = null }
         )
     }
