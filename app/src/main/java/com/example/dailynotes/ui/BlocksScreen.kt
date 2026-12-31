@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +61,8 @@ fun BlocksScreen(
     today: LocalDate,
     showPaused: Boolean,
     onShowPausedChange: (Boolean) -> Unit,
+    isWide: Boolean,
+    onSwitchView: () -> Unit,
     onOpenSearch: () -> Unit,
     onAddBlock: (title: String, isNote: Boolean) -> Unit,
     onOpenBlock: (Block) -> Unit,
@@ -76,7 +79,7 @@ fun BlocksScreen(
 
         Column {
             // Outside of the grid, so it stays visible while the grid scrolls.
-            ToolRow(onOpenSearch = onOpenSearch)
+            ToolRow(isWide = isWide, onSwitchView = onSwitchView, onOpenSearch = onOpenSearch)
 
             // weight: takes all the space that the other parts leave free.
             Box(modifier = Modifier.weight(1f)) {
@@ -85,6 +88,7 @@ fun BlocksScreen(
                         blocks = activeBlocks,
                         itemsByBlock = itemsByBlock,
                         today = today,
+                        isWide = isWide,
                         onOpenBlock = onOpenBlock,
                         onDoneChange = onDoneChange,
                         spaceAtEnd = ADD_BUTTON_SPACE,
@@ -124,6 +128,7 @@ fun BlocksScreen(
                             blocks = pausedBlocks,
                             itemsByBlock = itemsByBlock,
                             today = today,
+                            isWide = isWide,
                             onOpenBlock = onOpenBlock,
                             onDoneChange = onDoneChange
                         )
@@ -136,11 +141,17 @@ fun BlocksScreen(
 
 /** The tools above the grid, on the right side. */
 @Composable
-private fun ToolRow(onOpenSearch: () -> Unit) {
+private fun ToolRow(isWide: Boolean, onSwitchView: () -> Unit, onOpenSearch: () -> Unit) {
     Row(
         horizontalArrangement = Arrangement.End,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
+        // Shows the view that you get with a tap, not the one you have.
+        if (isWide) {
+            IconAction(R.drawable.ic_view_squares, "Show squares", onSwitchView)
+        } else {
+            IconAction(R.drawable.ic_view_wide, "Show full width", onSwitchView)
+        }
         IconAction(R.drawable.ic_search, "Search", onOpenSearch)
     }
 }
@@ -167,11 +178,13 @@ fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** isWide: one card per row, as high as its content. Otherwise two per row, all the same size. */
 @Composable
 fun BlockGrid(
     blocks: List<Block>,
     itemsByBlock: Map<Int, List<Item>>,
     today: LocalDate,
+    isWide: Boolean,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -192,7 +205,7 @@ fun BlockGrid(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(if (isWide) 1 else 2),
         state = gridState,
         // 8dp here + 4dp around each card = 12dp from the edge of the panel.
         contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = spaceAtEnd),
@@ -210,7 +223,7 @@ fun BlockGrid(
                     containerColor = cardColor,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                modifier = Modifier.padding(4.dp).height(156.dp)
+                modifier = Modifier.padding(4.dp).then(if (isWide) Modifier else Modifier.height(156.dp))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -237,7 +250,7 @@ fun BlockGrid(
                         )
                     }
                 }
-                if (block.note != null) {
+                if (!block.note.isNullOrEmpty()) {
                     NotePreview(block.note, cardColor)
                 }
                 for (item in previewItems) {
@@ -250,6 +263,7 @@ fun BlockGrid(
                         modifier = if (isFaded) Modifier.fadeOut(cardColor) else Modifier
                     )
                 }
+                if (isWide) Spacer(Modifier.height(8.dp))
             }
         }
     }

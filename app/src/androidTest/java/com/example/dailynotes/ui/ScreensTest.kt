@@ -54,6 +54,7 @@ class ScreensTest {
     private val addedNames = mutableListOf<String>()
     private var isDeleted = false
     private var isSearchOpen = false
+    private var isWide by mutableStateOf(false)
     private val messageBar = SnackbarHostState()
 
     private fun setDone(item: Item, isDone: Boolean) {
@@ -70,6 +71,8 @@ class ScreensTest {
                 today = today,
                 showPaused = false,
                 onShowPausedChange = {},
+                isWide = isWide,
+                onSwitchView = { isWide = !isWide },
                 onOpenSearch = { isSearchOpen = true },
                 onAddBlock = { title, isNote -> addedNames.add(if (isNote) "note $title" else title) },
                 onOpenBlock = {},
@@ -297,6 +300,8 @@ class ScreensTest {
                             today = today,
                             showPaused = false,
                             onShowPausedChange = {},
+                            isWide = false,
+                            onSwitchView = {},
                             onOpenSearch = {},
                             onAddBlock = { _, _ -> },
                             onOpenBlock = {},
@@ -325,6 +330,24 @@ class ScreensTest {
 
         blocks = listOf(Block(id = 31, title = "New")) + blocks
         compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun viewButtonSwitchesBetweenSquaresAndFullWidth() {
+        showGrid()
+        // A task gets the width of its card.
+        fun taskWidth() = compose.onNodeWithText("One").fetchSemanticsNode().size.width
+        val inSquare = taskWidth()
+
+        compose.onNodeWithContentDescription("Show full width").performClick()
+        compose.waitForIdle()
+        assertTrue(taskWidth() > inSquare * 1.5)
+        compose.onNodeWithText("Four").assertDoesNotExist()
+        compose.onNodeWithText("One").performClick().assertIsOn()
+
+        compose.onNodeWithContentDescription("Show squares").performClick()
+        compose.waitForIdle()
+        assertEquals(inSquare, taskWidth())
     }
 
     @Test

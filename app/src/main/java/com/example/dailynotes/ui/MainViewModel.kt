@@ -1,6 +1,11 @@
 package com.example.dailynotes.ui
 
 import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailynotes.data.AppDatabase
@@ -17,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+private const val IS_WIDE = "isWide"
+
 /**
  * The data of the app and everything that changes it. MainScreen only shows it.
  * Android keeps this object when the phone rotates, so the lists are not loaded again.
@@ -26,6 +33,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val blocks: StateFlow<List<Block>> = dao.getAllBlocks().keepLatest()
     val items: StateFlow<List<Item>> = dao.getItems().keepLatest()
+
+    // Small settings are saved in a key-value file, not in the database.
+    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Blocks with the full width instead of squares. Only switchView changes it. */
+    var isWide by mutableStateOf(settings.getBoolean(IS_WIDE, false))
+        private set
+
+    fun switchView() {
+        isWide = !isWide
+        settings.edit { putBoolean(IS_WIDE, isWide) }
+    }
 
     fun addBlock(block: Block) = save { dao.addBlock(block) }
 
@@ -56,7 +75,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteEverything() = save { dao.deleteEverything() }
 
-    /** Every change goes through here, so no change can forget the widgets. */
+    /** Every change of the data goes through here, so no change can forget the widgets. */
     private fun save(redraw: Boolean = true, change: suspend () -> Unit) {
         viewModelScope.launch {
             // NonCancellable: a save that has started is finished, even if the app is being closed.

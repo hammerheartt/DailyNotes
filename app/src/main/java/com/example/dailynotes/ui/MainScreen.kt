@@ -158,6 +158,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     today = today,
                     showPaused = showPaused,
                     onShowPausedChange = { showPaused = it },
+                    isWide = viewModel.isWide,
+                    onSwitchView = { viewModel.switchView() },
                     onOpenSearch = {
                         showSearch = true
                         searchText = ""
