@@ -139,11 +139,7 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
     ) {
         WidgetHeader(
             block = block,
-            counter = if (message == null) {
-                "${blockItems.count { isDone(it) }}/${blockItems.size}"
-            } else {
-                ""
-            }
+            counter = if (block != null && message == null) block.counter(blockItems, today) else ""
         )
 
         if (message != null) {

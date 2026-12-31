@@ -1,5 +1,6 @@
 package com.example.dailynotes.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,14 @@ class ModelsTest {
         assertTrue(general.isDone(itemDone(today), today))
         assertTrue(general.isDone(itemDone(yesterday), today))
         assertFalse(general.isDone(itemDone(null), today))
+    }
+
+    @Test
+    fun counterUsesTheRuleOfItsTab() {
+        val items = listOf(itemDone(today), itemDone(yesterday), itemDone(null))
+
+        assertEquals("1/3", daily.counter(items, today))
+        assertEquals("2/3", general.counter(items, today))
     }
 
     @Test

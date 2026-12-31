@@ -31,6 +31,10 @@ data class Block(
         BlockTab.DAILY -> item.lastDone == today
         BlockTab.GENERAL -> item.lastDone != null
     }
+
+    /** Done tasks and all tasks, like "2/5". items are the items of this block. */
+    fun counter(items: List<Item>, today: LocalDate): String =
+        "${items.count { isDone(it, today) }}/${items.size}"
 }
 
 @Entity(

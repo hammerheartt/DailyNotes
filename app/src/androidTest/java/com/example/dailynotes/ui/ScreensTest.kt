@@ -102,6 +102,15 @@ class ScreensTest {
     }
 
     @Test
+    fun counterCountsAllTasksAndChangesWithATick() {
+        showGrid()
+        compose.onNodeWithText("0/4").assertIsDisplayed()
+
+        compose.onNodeWithText("One").performClick()
+        compose.onNodeWithText("1/4").assertIsDisplayed()
+    }
+
+    @Test
     fun takenNameCanNotBeAdded() {
         showGrid()
 

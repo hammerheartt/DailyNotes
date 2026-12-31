@@ -205,17 +205,31 @@ fun BlockGrid(
                 ),
                 modifier = Modifier.padding(4.dp).height(156.dp)
             ) {
-                Text(
-                    text = block.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp)
-                )
+                ) {
+                    Text(
+                        text = block.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Notes have no tasks, so they get no counter either.
+                    if (blockItems.isNotEmpty()) {
+                        Text(
+                            text = block.counter(blockItems, today),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
                 if (block.note != null) {
                     NotePreview(block.note, cardColor)
                 }
