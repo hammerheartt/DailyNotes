@@ -108,7 +108,9 @@ internal fun parseBackup(text: String): Backup {
                         LocalDate.parse(task.getString("lastDone"))
                     } else {
                         null
-                    }
+                    },
+                    // The tasks are in the file in their order.
+                    position = j
                 )
             )
         }

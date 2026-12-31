@@ -50,6 +50,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteItem(item: Item) = save { dao.deleteItem(item) }
 
+    fun saveOrder(block: Block, itemIds: List<Int>) = save { dao.saveOrder(block.id, itemIds) }
+
     fun importBackup(backup: Backup) = save { dao.replaceEverything(backup.blocks, backup.items) }
 
     fun deleteEverything() = save { dao.deleteEverything() }

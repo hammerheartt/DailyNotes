@@ -183,6 +183,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 onDeleteItem = { item -> viewModel.deleteItem(item) },
                 // The task still has its old id, so it goes back to its old place.
                 onRestoreItem = { item -> viewModel.addItem(item) },
+                onNewOrder = { itemIds -> viewModel.saveOrder(openBlock, itemIds) },
                 onSaveNote = { text -> viewModel.saveNote(openBlock, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
                 onRenameBlock = { newTitle -> viewModel.renameBlock(openBlock, newTitle) },

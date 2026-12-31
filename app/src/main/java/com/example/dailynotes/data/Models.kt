@@ -52,7 +52,9 @@ data class Item(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val blockId: Int,
     val text: String,
-    val lastDone: LocalDate? = null
+    val lastDone: LocalDate? = null,
+    /** Place in the list. New items get the highest number, so they come last, sorted by id. */
+    val position: Int = Int.MAX_VALUE
 )
 
 /** Block names are unique inside a tab. When renaming, exceptId is the block that gets the new name. */

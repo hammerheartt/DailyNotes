@@ -49,7 +49,8 @@ class BlockDaoTest {
             { dao.setNote(2, "Text") },
             { dao.addItem(Item(blockId = 2, text = "New")) },
             { dao.renameItem(task, "Renamed") },
-            { dao.deleteItem(task) }
+            { dao.deleteItem(task) },
+            { dao.saveOrder(2, listOf(task.id)) }
         )
         for (change in changes) {
             dao.replaceEverything(listOf(first, second), listOf(task))
@@ -80,6 +81,33 @@ class BlockDaoTest {
         val tickedTasks = dao.getItems().first().filter { it.lastDone != null }
         assertEquals(listOf(otherTask), tickedTasks)
         assertEquals(listOf("First", "Second"), titles())
+    }
+
+    @Test
+    fun newOrderIsSavedAndNewTasksComeLast() = runBlocking {
+        dao.addItem(Item(id = 2, blockId = 2, text = "B"))
+        dao.addItem(Item(id = 3, blockId = 2, text = "C"))
+        suspend fun ids() = dao.getItems().first().map { it.id }
+        assertEquals(listOf(1, 2, 3), ids())
+
+        dao.saveOrder(second.id, listOf(3, 1, 2))
+        assertEquals(listOf(3, 1, 2), ids())
+
+        dao.addItem(Item(id = 4, blockId = 2, text = "D"))
+        dao.addItem(Item(id = 5, blockId = 2, text = "E"))
+        assertEquals(listOf(3, 1, 2, 4, 5), ids())
+    }
+
+    @Test
+    fun undoPutsATaskBackInItsPlace() = runBlocking {
+        dao.addItems(listOf(Item(id = 2, blockId = 2, text = "B"), Item(id = 3, blockId = 2, text = "C")))
+        dao.saveOrder(second.id, listOf(3, 1, 2))
+        val before = dao.getItems().first()
+
+        dao.deleteItem(before[1])
+        dao.addItem(before[1])
+
+        assertEquals(before, dao.getItems().first())
     }
 
     @Test

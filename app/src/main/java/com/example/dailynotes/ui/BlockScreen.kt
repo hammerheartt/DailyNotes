@@ -2,12 +2,9 @@ package com.example.dailynotes.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -40,6 +37,7 @@ fun BlockScreen(
     onRenameItem: (Item, String) -> Unit,
     onDeleteItem: (Item) -> Unit,
     onRestoreItem: (Item) -> Unit,
+    onNewOrder: (itemIds: List<Int>) -> Unit,
     onSaveNote: (String) -> Unit,
     isTitleTaken: (String) -> Boolean,
     onRenameBlock: (String) -> Unit,
@@ -121,20 +119,15 @@ fun BlockScreen(
                     .closeKeyboardOnTouch()
                     .padding(horizontal = 12.dp)
             ) {
-                LazyColumn(contentPadding = PaddingValues(8.dp)) {
-                    items(blockItems, key = { it.id }) { item ->
-                        if (item != blockItems.first()) {
-                            RowLine(Modifier.padding(horizontal = 12.dp))
-                        }
-                        ItemRow(
-                            item = item,
-                            isDone = block.isDone(item, today),
-                            onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
-                            onEdit = { editedItem = item },
-                            onDelete = { deleteWithUndo(item) }
-                        )
-                    }
-                }
+                TaskList(
+                    block = block,
+                    blockItems = blockItems,
+                    today = today,
+                    onDoneChange = onDoneChange,
+                    onEdit = { item -> editedItem = item },
+                    onDelete = { item -> deleteWithUndo(item) },
+                    onNewOrder = onNewOrder
+                )
             }
         }
     }

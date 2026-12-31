@@ -34,9 +34,11 @@ class MigrationTest {
     private fun createOldDatabase(version: Int, addRows: (SQLiteDatabase) -> Unit) {
         context.openOrCreateDatabase(TEST_DB, Context.MODE_PRIVATE, null).use { db ->
             val noteColumn = if (version >= 2) ", `note` TEXT" else ""
+            val updatedAtColumn = if (version >= 3) ", `updatedAt` INTEGER NOT NULL" else ""
             db.execSQL(
                 "CREATE TABLE `Block` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                    "`title` TEXT NOT NULL, `tab` TEXT NOT NULL, `isActive` INTEGER NOT NULL$noteColumn)"
+                    "`title` TEXT NOT NULL, `tab` TEXT NOT NULL, `isActive` INTEGER NOT NULL" +
+                    "$noteColumn$updatedAtColumn)"
             )
             db.execSQL(
                 "CREATE TABLE `Item` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -95,6 +97,25 @@ class MigrationTest {
         assertEquals(
             listOf(Block(id = 1, title = "Ideas", tab = BlockTab.GENERAL, note = "My text", updatedAt = 0)),
             readWithTodaysCode().blocks
+        )
+    }
+
+    @Test
+    fun version3KeepsTheOrderOfTasks() {
+        createOldDatabase(version = 3) { db ->
+            db.execSQL("INSERT INTO Block VALUES (1, 'Morning', 'DAILY', 1, NULL, 50)")
+            db.execSQL("INSERT INTO Item VALUES (2, 1, 'Second', NULL), (1, 1, 'First', '2026-03-01')")
+        }
+
+        val data = readWithTodaysCode()
+
+        assertEquals(listOf(Block(id = 1, title = "Morning", updatedAt = 50)), data.blocks)
+        assertEquals(
+            listOf(
+                Item(id = 1, blockId = 1, text = "First", lastDone = LocalDate.of(2026, 3, 1)),
+                Item(id = 2, blockId = 1, text = "Second")
+            ),
+            data.items
         )
     }
 }

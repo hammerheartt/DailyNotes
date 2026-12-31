@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
@@ -82,6 +84,7 @@ class ScreensTest {
                     onRenameItem = { _, _ -> },
                     onDeleteItem = { item -> items = items - item },
                     onRestoreItem = { item -> items = (items + item).sortedBy { it.id } },
+                    onNewOrder = { ids -> items = items.sortedBy { ids.indexOf(it.id) } },
                     onSaveNote = {},
                     isTitleTaken = { false },
                     onRenameBlock = {},
@@ -183,6 +186,41 @@ class ScreensTest {
 
         compose.onNodeWithText("One").assertIsOn()
         compose.onNodeWithContentDescription("Untick all").assertDoesNotExist()
+    }
+
+    /** Holds the task and drags it by this many rows. Negative is up. */
+    private fun drag(text: String, rows: Float) = compose.onNodeWithText(text).performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        repeat(20) { moveBy(Offset(0f, height * rows / 20)) }
+        // Time for the list to scroll and to swap the last rows.
+        repeat(20) { move() }
+        up()
+    }
+
+    @Test
+    fun draggingChangesTheOrderAndTicksNothing() {
+        showList()
+
+        drag("One", rows = 2f)
+        compose.waitForIdle()
+        assertEquals(listOf("Two", "Three", "One", "Four"), items.map { it.text })
+
+        drag("Four", rows = -10f)
+        compose.waitForIdle()
+        assertEquals(listOf("Four", "Two", "Three", "One"), items.map { it.text })
+        assertTrue(items.all { it.lastDone == null })
+    }
+
+    @Test
+    fun holdingWithoutMovingChangesNothing() {
+        showList()
+        val before = items
+
+        drag("Two", rows = 0f)
+        compose.waitForIdle()
+
+        assertEquals(before, items)
     }
 
     @Test

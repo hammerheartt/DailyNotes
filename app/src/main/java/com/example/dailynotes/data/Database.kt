@@ -24,7 +24,7 @@ interface BlockDao {
     @Query("SELECT * FROM Block ORDER BY updatedAt DESC, id")
     fun getAllBlocks(): Flow<List<Block>>
 
-    @Query("SELECT * FROM Item ORDER BY id")
+    @Query("SELECT * FROM Item ORDER BY position, id")
     fun getItems(): Flow<List<Item>>
 
     @Insert
@@ -69,10 +69,20 @@ interface BlockDao {
         markUpdated(item.blockId)
     }
 
+    /** itemIds are all items of the block, in their new order. */
+    @Transaction
+    suspend fun saveOrder(blockId: Int, itemIds: List<Int>) {
+        itemIds.forEachIndexed { position, itemId -> savePosition(itemId, position) }
+        markUpdated(blockId)
+    }
+
     // Only for the functions above, because these do not set updatedAt.
 
     @Query("UPDATE Item SET text = :text WHERE id = :itemId")
     suspend fun saveText(itemId: Int, text: String)
+
+    @Query("UPDATE Item SET position = :position WHERE id = :itemId")
+    suspend fun savePosition(itemId: Int, position: Int)
 
     @Delete
     suspend fun removeItem(item: Item)
@@ -116,10 +126,15 @@ private val MIGRATION_2_3 = Migration(2, 3) { connection ->
     connection.execSQL("ALTER TABLE Block ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
 }
 
-/** All migrations, for the app and for MigrationTest. Add every new one here. */
-internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+/** Version 4: items have a position. Old items get the same one as new items, so they keep their order. */
+private val MIGRATION_3_4 = Migration(3, 4) { connection ->
+    connection.execSQL("ALTER TABLE Item ADD COLUMN position INTEGER NOT NULL DEFAULT ${Int.MAX_VALUE}")
+}
 
-@Database(entities = [Block::class, Item::class], version = 3, exportSchema = false)
+/** All migrations, for the app and for MigrationTest. Add every new one here. */
+internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+
+@Database(entities = [Block::class, Item::class], version = 4, exportSchema = false)
 @ColumnTypeConverters(DateConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun blockDao(): BlockDao

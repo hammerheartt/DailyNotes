@@ -19,8 +19,9 @@ class BackupTest {
             Block(id = 4, title = "Note", tab = BlockTab.GENERAL, note = "Two\nlines", updatedAt = 5)
         )
         val items = listOf(
-            Item(id = 1, blockId = 1, text = "Done", lastDone = LocalDate.of(2026, 3, 1)),
-            Item(id = 2, blockId = 1, text = "Not done")
+            // Not in the order of their ids, like after dragging.
+            Item(id = 2, blockId = 1, text = "Done", lastDone = LocalDate.of(2026, 3, 1), position = 0),
+            Item(id = 1, blockId = 1, text = "Not done", position = 1)
         )
 
         val result = parseBackup(Backup(blocks, items).toJson())
@@ -34,7 +35,7 @@ class BackupTest {
         val result = parseBackup(file(version = 1, LIST_1))
 
         assertEquals(listOf(Block(id = 1, title = "Morning", updatedAt = 0)), result.blocks)
-        assertEquals(listOf(Item(id = 7, blockId = 1, text = "Water")), result.items)
+        assertEquals(listOf(Item(id = 7, blockId = 1, text = "Water", position = 0)), result.items)
     }
 
     @Test
