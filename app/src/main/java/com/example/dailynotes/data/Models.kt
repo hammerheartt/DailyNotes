@@ -58,3 +58,28 @@ data class Item(
 /** Block names are unique inside a tab. When renaming, exceptId is the block that gets the new name. */
 fun List<Block>.hasTitle(title: String, tab: BlockTab, exceptId: Int? = null): Boolean =
     any { it.tab == tab && it.id != exceptId && it.title.equals(title, ignoreCase = true) }
+
+/** A list or note that was found. lines are its tasks, or the lines of the note, that have the text. */
+data class SearchResult(val block: Block, val lines: List<String>)
+
+/** Looks in titles, tasks and notes. The results have the same order as blocks. */
+fun search(query: String, blocks: List<Block>, items: List<Item>): List<SearchResult> {
+    val text = query.trim()
+    if (text.isEmpty()) return emptyList()
+    val itemsByBlock = items.groupBy { it.blockId }
+
+    return blocks.mapNotNull { block ->
+        val allLines = block.note?.lines() ?: itemsByBlock[block.id].orEmpty().map { it.text }
+        val lines = allLines
+            .filter { it.contains(text, ignoreCase = true) }
+            .map { it.trim().startNear(text) }
+        val isFound = lines.isNotEmpty() || block.title.contains(text, ignoreCase = true)
+        if (isFound) SearchResult(block, lines) else null
+    }
+}
+
+/** Cuts the start of a line if the found text is far to the right, where it would not be visible. */
+private fun String.startNear(text: String): String {
+    val position = indexOf(text, ignoreCase = true)
+    return if (position <= 30) this else "…" + drop(position - 20)
+}

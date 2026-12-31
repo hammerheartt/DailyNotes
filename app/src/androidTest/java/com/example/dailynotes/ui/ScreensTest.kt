@@ -18,9 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
+import com.example.dailynotes.data.search
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,5 +196,32 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Delete list").performClick()
         compose.onNodeWithText("Delete").performClick()
         assertTrue(isDeleted)
+    }
+
+    @Test
+    fun searchShowsResultsWhileTypingAndOpensThem() {
+        var query by mutableStateOf("")
+        var opened: Block? = null
+        compose.setContent {
+            DailyNotesTheme {
+                SearchScreen(
+                    query = query,
+                    onQueryChange = { query = it },
+                    results = search(query, listOf(morning), items),
+                    onOpenBlock = { opened = it },
+                    onBack = {}
+                )
+            }
+        }
+        compose.onNodeWithText("Nothing found.").assertDoesNotExist()
+
+        compose.onNode(hasSetTextAction()).performTextInput("thr")
+        compose.onNodeWithText("Three", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Morning", substring = true).performClick()
+        assertEquals(morning, opened)
+
+        compose.onNode(hasSetTextAction()).performTextReplacement("xyz")
+        compose.onNodeWithText("Morning", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Nothing found.").assertIsDisplayed()
     }
 }

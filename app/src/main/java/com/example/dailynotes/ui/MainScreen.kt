@@ -3,7 +3,6 @@ package com.example.dailynotes.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +40,7 @@ import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.hasTitle
+import com.example.dailynotes.data.search
 import com.example.dailynotes.widget.redrawWidgets
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -59,6 +59,9 @@ fun MainScreen(viewModel: MainViewModel) {
     var openBlockId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showPaused by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    // Lives here, so it is still there when you come back from a result.
+    var searchText by rememberSaveable { mutableStateOf("") }
 
     var today by remember { mutableStateOf(LocalDate.now()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -93,16 +96,29 @@ fun MainScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             BottomBar(
-                // Settings belong to no tab, so then none is highlighted.
-                selected = if (showSettings) null else tab,
+                // Settings and search belong to no tab, so then none is highlighted.
+                selected = when {
+                    showSettings -> null
+                    openBlock != null -> openBlock.tab
+                    showSearch -> null
+                    else -> tab
+                },
                 onSelect = {
                     tab = it
                     openBlockId = null
                     showSettings = false
+                    showSearch = false
+                },
+                onOpenSearch = {
+                    openBlockId = null
+                    showSettings = false
+                    showSearch = true
+                    searchText = ""
                 },
                 onOpenSettings = {
                     openBlockId = null
                     showSettings = true
+                    showSearch = false
                 },
                 // navigationBarsPadding: stay above Android's own buttons.
                 modifier = Modifier
@@ -120,6 +136,19 @@ fun MainScreen(viewModel: MainViewModel) {
                 onBack = { showSettings = false },
                 onImport = { backup -> viewModel.importBackup(backup) },
                 onDeleteEverything = { viewModel.deleteEverything() },
+                modifier = modifier
+            )
+        } else if (openBlock == null && showSearch) {
+            // remember: searches again only when the text or the data changes.
+            val results = remember(searchText, allBlocks, allItems) {
+                search(searchText, allBlocks, allItems)
+            }
+            SearchScreen(
+                query = searchText,
+                onQueryChange = { searchText = it },
+                results = results,
+                onOpenBlock = { block -> openBlockId = block.id },
+                onBack = { showSearch = false },
                 modifier = modifier
             )
         } else if (openBlock == null) {
@@ -169,17 +198,20 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 }
 
-/** The tabs in the middle and the settings gear in the free space on the right. */
+/** The tabs in the middle, search on the left and the settings gear on the right. */
 @Composable
 fun BottomBar(
     selected: BlockTab?,
     onSelect: (BlockTab) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        // The same free space on both sides keeps the tabs in the center.
-        Spacer(modifier = Modifier.weight(1f))
+        // The same weight on both sides keeps the tabs in the center.
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
+            IconAction(R.drawable.ic_search, "Search", onOpenSearch)
+        }
         TabBar(selected = selected, onSelect = onSelect, modifier = Modifier.weight(4f))
         Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
             IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)

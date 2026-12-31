@@ -57,4 +57,39 @@ class ModelsTest {
     fun listCanKeepItsOwnNameWhenRenamed() {
         assertFalse(listOf(daily).hasTitle("morning", BlockTab.DAILY, exceptId = daily.id))
     }
+
+    @Test
+    fun searchLooksInTitlesTasksAndNotes() {
+        val note = Block(id = 3, title = "Ideas", tab = BlockTab.GENERAL, note = "Bread\nmilk shake")
+        val milk = Block(id = 4, title = "Milk", isActive = false)
+        val items = listOf(
+            Item(id = 1, blockId = daily.id, text = "Make the bed"),
+            Item(id = 2, blockId = general.id, text = "Oat MILK"),
+            Item(id = 3, blockId = general.id, text = "Eggs")
+        )
+
+        assertEquals(
+            listOf(
+                SearchResult(general, listOf("Oat MILK")),
+                SearchResult(note, listOf("milk shake")),
+                SearchResult(milk, emptyList())
+            ),
+            search(" milk ", listOf(daily, general, note, milk), items)
+        )
+    }
+
+    @Test
+    fun emptySearchFindsNothing() {
+        assertTrue(search("  ", listOf(daily, general), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun searchShowsTheFoundTextOfALongLine() {
+        val shortLine = "a".repeat(30) + "milk"
+        val longLine = "a".repeat(200) + "milk"
+        val note = general.copy(note = shortLine + "\n" + longLine)
+
+        val lines = search("milk", listOf(note), emptyList()).single().lines
+        assertEquals(listOf(shortLine, "…" + "a".repeat(20) + "milk"), lines)
+    }
 }
