@@ -1,7 +1,6 @@
 package com.example.dailynotes.ui
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,9 +22,6 @@ import com.example.dailynotes.data.Item
 
 /** The list scrolls at most this far per second while a row is held at its edge. */
 private val MAX_SCROLL_SPEED = 570.dp
-
-/** How long rows slide to their new place, in milliseconds. */
-const val SLIDE_TIME = 150
 
 /**
  * Changes the order of a list by dragging. It knows nothing about how the rows look.
@@ -133,7 +129,7 @@ class DragState(val listState: LazyListState) {
     }
 
     suspend fun slideIntoPlace() {
-        animate(dropOffset, 0f, animationSpec = tween(SLIDE_TIME)) { offset, _ -> dropOffset = offset }
+        animate(dropOffset, 0f, animationSpec = fastAnimation()) { offset, _ -> dropOffset = offset }
         droppedId = null
     }
 

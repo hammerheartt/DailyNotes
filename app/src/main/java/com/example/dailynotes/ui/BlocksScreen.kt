@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -202,12 +203,19 @@ fun BlockGrid(
         }
     }
 
+    // Another order or view pops in as a whole, then the cards must not slide too.
+    // So sliding is off in the one frame where the look changes.
+    val look = Pair(order, isWide)
+    var lastLook by remember { mutableStateOf(look) }
+    val canSlide = look == lastLook
+    LaunchedEffect(look) { lastLook = look }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (isWide) 1 else 2),
         state = gridState,
         // 8dp here + 4dp around each card = 12dp from the edge of the panel.
         contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = spaceAtEnd),
-        modifier = modifier.popIn(key = Pair(order, isWide))
+        modifier = modifier.popIn(key = look)
     ) {
         items(blocks, key = { it.id }) { block ->
             val blockItems = itemsByBlock[block.id].orEmpty()
@@ -221,7 +229,20 @@ fun BlockGrid(
                     containerColor = cardColor,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                modifier = Modifier.padding(4.dp).then(if (isWide) Modifier else Modifier.height(156.dp))
+                modifier = Modifier
+                    .then(
+                        if (canSlide) {
+                            Modifier.animateItem(
+                                fadeInSpec = fastAnimation(),
+                                placementSpec = fastAnimation(),
+                                fadeOutSpec = fastAnimation()
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(4.dp)
+                    .then(if (isWide) Modifier else Modifier.height(156.dp))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

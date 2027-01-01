@@ -1,6 +1,7 @@
 package com.example.dailynotes.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +15,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 /** One speed for the whole app. */
 const val ANIMATION_MILLIS = 150
 
+fun <T> fastAnimation(): TweenSpec<T> = tween(ANIMATION_MILLIS)
+
 /** A quick fade and a tiny zoom every time key changes, but not when it is shown the first time. */
 @Composable
 fun Modifier.popIn(key: Any): Modifier {
@@ -23,7 +26,7 @@ fun Modifier.popIn(key: Any): Modifier {
 
     LaunchedEffect(key) {
         wasShown = true
-        progress.animateTo(1f, tween(ANIMATION_MILLIS))
+        progress.animateTo(1f, fastAnimation())
     }
 
     return graphicsLayer {

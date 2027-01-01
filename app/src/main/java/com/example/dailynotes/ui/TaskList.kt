@@ -1,6 +1,5 @@
 package com.example.dailynotes.ui
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,13 +49,12 @@ fun TaskList(
                 modifier = when {
                     // The moving task is drawn above the others.
                     isMoving -> Modifier.zIndex(1f)
-                    // The others slide out of the way. Only while dragging, no fading.
-                    drag.isActive -> Modifier.animateItem(
-                        fadeInSpec = null,
-                        placementSpec = tween(SLIDE_TIME),
-                        fadeOutSpec = null
+                    // The others slide out of the way, also when a task is added or deleted.
+                    else -> Modifier.animateItem(
+                        fadeInSpec = fastAnimation(),
+                        placementSpec = fastAnimation(),
+                        fadeOutSpec = fastAnimation()
                     )
-                    else -> Modifier
                 }
             ) {
                 if (item != shownItems.first()) {

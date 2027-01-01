@@ -34,6 +34,7 @@ import com.example.dailynotes.data.BlockOrder
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.search
+import com.example.dailynotes.data.sortedFor
 import com.example.dailynotes.ui.theme.DailyNotesTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -343,6 +344,63 @@ class ScreensTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
         order = BlockOrder.NAME
         compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    private fun placeOf(text: String) =
+        compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot
+
+    /** Makes the change and stops the clock in the middle of the animation. */
+    private fun stopInTheMiddleOf(change: () -> Unit) {
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread(change)
+        compose.mainClock.advanceTimeBy(ANIMATION_MILLIS / 2L)
+    }
+
+    private fun finishAnimation() {
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun tasksSlideWhenOneIsDeleted() {
+        showList()
+        val start = placeOf("Two").y
+
+        stopInTheMiddleOf { items = items.drop(1) }
+        val middle = placeOf("Two").y
+        finishAnimation()
+        val end = placeOf("Two").y
+
+        assertTrue("$start, $middle, $end", middle < start && middle > end)
+        compose.onNodeWithText("One").assertDoesNotExist()
+    }
+
+    @Test
+    fun cardsSlideWhenOneIsAddedButNotWhenSorted() {
+        var blocks by mutableStateOf(listOf(Block(id = 1, title = "Work"), Block(id = 2, title = "Food")))
+        compose.setContent {
+            DailyNotesTheme {
+                BlockGrid(blocks, emptyMap(), today, order, isWide = false, onOpenBlock = {}, onDoneChange = { _, _ -> })
+            }
+        }
+        val start = placeOf("Work").x
+
+        stopInTheMiddleOf { blocks = listOf(Block(id = 3, title = "New")) + blocks }
+        val middle = placeOf("Work").x
+        finishAnimation()
+        val end = placeOf("Work").x
+        assertTrue("$start, $middle, $end", middle > start && middle < end)
+
+        // Food goes from the second row to the first place. It must be there at once.
+        stopInTheMiddleOf {
+            order = BlockOrder.NAME
+            blocks = blocks.sortedFor(order)
+        }
+        val sorting = placeOf("Food").y
+        finishAnimation()
+        // Not exactly the same, because of the tiny zoom.
+        assertEquals(placeOf("Food").y, sorting, 60f)
     }
 
     @Test
