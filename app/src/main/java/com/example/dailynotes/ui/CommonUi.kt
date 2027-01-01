@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -50,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import com.example.dailynotes.R
 import com.example.dailynotes.data.Item
 
-/** The big rounded box that holds the cards or the tasks. */
+/** The rounded box behind a list of rows or a note. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), modifier = modifier) {
+    Surface(shape = MaterialTheme.shapes.medium, modifier = modifier) {
         Column(content = content)
     }
 }
@@ -124,15 +122,15 @@ fun ScreenHeader(
     }
 }
 
-/** No line under the text field, because the field is a pill. */
+/** No line under the text field, because the field is a box with round corners. */
 @Composable
-fun pillFieldColors() = TextFieldDefaults.colors(
+fun fieldColors() = TextFieldDefaults.colors(
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
     errorIndicatorColor = Color.Transparent
 )
 
-/** A pill with a text field and the Add button inside. */
+/** A text field with the Add button inside. */
 @Composable
 fun AddRow(
     hint: String,
@@ -169,6 +167,7 @@ fun AddRow(
                     // For when the field has focus, but the keyboard was closed with Back.
                     keyboard?.show()
                 },
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.padding(end = 8.dp)
             ) {
                 Text("Add")
@@ -181,8 +180,8 @@ fun AddRow(
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { add() }),
-        shape = CircleShape,
-        colors = pillFieldColors(),
+        shape = MaterialTheme.shapes.small,
+        colors = fieldColors(),
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
     )
 }

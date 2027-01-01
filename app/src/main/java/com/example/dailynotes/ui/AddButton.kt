@@ -84,7 +84,7 @@ fun AddButton(
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
                 ChoiceButton(R.drawable.ic_checked, "New list") { askName(forNote = false) }
                 ChoiceButton(R.drawable.ic_note, "New note") { askName(forNote = true) }
@@ -96,7 +96,7 @@ fun AddButton(
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(12.dp).size(64.dp)
+                modifier = Modifier.padding(16.dp).size(64.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
@@ -136,7 +136,7 @@ private fun CornerVisibility(visible: Boolean, content: @Composable () -> Unit) 
 private fun ChoiceButton(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.medium,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         // Screen readers read only the icon here, this button hides its text from them.

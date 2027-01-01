@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -86,20 +85,20 @@ fun TaskList(
     }
 }
 
-private val DragShape = RoundedCornerShape(12.dp)
-
 /** The place where the task will land: a dark hole in the list. */
 @Composable
 private fun Modifier.slotLook(): Modifier =
-    background(MaterialTheme.colorScheme.background, DragShape)
+    background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small)
 
 /** The task under the finger: lighter, a bit bigger and with a shadow. */
 @Composable
-private fun Modifier.heldLook(offset: () -> Float): Modifier =
-    graphicsLayer {
+private fun Modifier.heldLook(offset: () -> Float): Modifier {
+    val rowShape = MaterialTheme.shapes.small
+    return graphicsLayer {
         translationY = offset()
         scaleX = 1.03f
         scaleY = 1.03f
         shadowElevation = 8.dp.toPx()
-        shape = DragShape
-    }.background(MaterialTheme.colorScheme.secondaryContainer, DragShape)
+        shape = rowShape
+    }.background(MaterialTheme.colorScheme.secondaryContainer, rowShape)
+}

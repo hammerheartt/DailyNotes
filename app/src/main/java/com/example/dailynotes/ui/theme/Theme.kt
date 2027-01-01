@@ -9,13 +9,13 @@ private val DarkColors = darkColorScheme(
     background = NearBlack,
     onBackground = BrightGrey,
 
-    // The big panel, small windows and dialogs
+    // Cards, panels and small windows
     surface = DarkGrey,
     surfaceContainer = DarkGrey,
     surfaceContainerHigh = DarkGrey,
     onSurface = BrightGrey,
 
-    // Cards and text fields
+    // Text fields
     surfaceContainerHighest = MediumGrey,
     surfaceVariant = MediumGrey,
     onSurfaceVariant = SoftGrey,
@@ -46,6 +46,7 @@ fun DailyNotesTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkColors,
         typography = Typography,
+        shapes = Shapes,
         content = content
     )
 }

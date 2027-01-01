@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -115,8 +114,8 @@ private fun SearchField(
             imeAction = ImeAction.Search
         ),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        shape = CircleShape,
-        colors = pillFieldColors(),
+        shape = MaterialTheme.shapes.small,
+        colors = fieldColors(),
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
     )
 }

@@ -3,7 +3,7 @@ package com.example.dailynotes.ui
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -85,7 +85,7 @@ fun MainScreen(viewModel: MainViewModel) {
         modifier = Modifier.fillMaxSize(),
         // Scaffold puts it above the bottom bar.
         snackbarHost = {
-            SnackbarHost(messageBar) { message -> Snackbar(message, shape = CircleShape) }
+            SnackbarHost(messageBar) { message -> Snackbar(message, shape = MaterialTheme.shapes.small) }
         },
         bottomBar = {
             BottomBar(
@@ -119,7 +119,6 @@ fun MainScreen(viewModel: MainViewModel) {
         val modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
-            .padding(bottom = 12.dp)
             .popIn(
                 key = when {
                     showSettings -> "settings"
@@ -128,13 +127,15 @@ fun MainScreen(viewModel: MainViewModel) {
                     else -> tab
                 }
             )
+        // The cards scroll down to the bottom bar, the other screens end a bit above it.
+        val modifierWithSpace = modifier.padding(bottom = 12.dp)
 
         if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
                 onImport = { backup -> viewModel.importBackup(backup) },
                 onDeleteEverything = { viewModel.deleteEverything() },
-                modifier = modifier
+                modifier = modifierWithSpace
             )
         } else if (openBlock == null && showSearch) {
             // remember: searches again only when the text or the data changes.
@@ -147,7 +148,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 results = results,
                 onOpenBlock = { block -> openBlockId = block.id },
                 onBack = { showSearch = false },
-                modifier = modifier
+                modifier = modifierWithSpace
             )
         } else if (openBlock == null) {
             savedTabs.KeepTab(tab) {
@@ -202,7 +203,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     openBlockId = null
                 },
                 messageBar = messageBar,
-                modifier = modifier
+                modifier = modifierWithSpace
             )
         }
     }

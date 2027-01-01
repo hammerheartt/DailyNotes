@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,19 +98,17 @@ fun BlocksScreen(
 
             // weight: takes all the space that the other parts leave free.
             Box(modifier = Modifier.weight(1f)) {
-                Panel(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    BlockGrid(
-                        blocks = activeBlocks,
-                        itemsByBlock = itemsByBlock,
-                        today = today,
-                        order = order,
-                        isWide = isWide,
-                        onOpenBlock = onOpenBlock,
-                        onDoneChange = onDoneChange,
-                        spaceAtEnd = ADD_BUTTON_SPACE,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                BlockGrid(
+                    blocks = activeBlocks,
+                    itemsByBlock = itemsByBlock,
+                    today = today,
+                    order = order,
+                    isWide = isWide,
+                    onOpenBlock = onOpenBlock,
+                    onDoneChange = onDoneChange,
+                    spaceAtEnd = ADD_BUTTON_SPACE,
+                    modifier = Modifier.fillMaxSize()
+                )
                 // Drawn over the grid. Only General can have notes.
                 AddButton(
                     canAddNote = tab == BlockTab.GENERAL,
@@ -120,24 +116,21 @@ fun BlocksScreen(
                     onShowChoicesChange = onShowAddChoicesChange,
                     isTaken = { name -> blocks.hasTitle(name, tab) },
                     onAdd = onAddBlock,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
             if (tab == BlockTab.DAILY) {
                 // As high as its content, but never more than half of the screen.
-                Panel(
-                    modifier = Modifier
-                        .padding(start = 12.dp, top = 12.dp, end = 12.dp)
-                        .heightIn(max = halfHeight)
-                ) {
+                Column(modifier = Modifier.padding(top = 8.dp).heightIn(max = halfHeight)) {
                     PausedBar(
                         count = pausedBlocks.size,
                         isOpen = showPaused,
-                        onClick = { onShowPausedChange(!showPaused) }
+                        onClick = { onShowPausedChange(!showPaused) },
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                     )
 
-                    // Top: the first cards stay under the bar while the panel opens and closes.
+                    // Top: the first cards stay under the bar while the lists open and close.
                     AnimatedVisibility(
                         visible = showPaused,
                         enter = expandVertically(fastAnimation(), Alignment.Top) + fadeIn(fastAnimation()),
@@ -147,7 +140,7 @@ fun BlocksScreen(
                             Text(
                                 text = "No paused lists.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 16.dp)
+                                modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 16.dp)
                             )
                         } else {
                             BlockGrid(
@@ -168,14 +161,18 @@ fun BlocksScreen(
 }
 
 @Composable
-fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
+fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val arrowAngle by animateFloatAsState(if (isOpen) 0f else 180f, fastAnimation())
 
-    // No own shape or space around it: the panel gives it the round corners.
-    Surface(onClick = onClick, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
         ) {
             Text(text = "Paused ($count)", modifier = Modifier.weight(1f))
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
@@ -207,7 +204,7 @@ fun BlockGrid(
     modifier: Modifier = Modifier,
     spaceAtEnd: Dp = 8.dp
 ) {
-    val cardColor = MaterialTheme.colorScheme.surfaceVariant
+    val cardColor = MaterialTheme.colorScheme.surface
     val gridState = rememberLazyGridState()
 
     // Without this the grid stays on the card it was showing, and a new first card is hidden above.
@@ -232,8 +229,8 @@ fun BlockGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (isWide) 1 else 2),
         state = gridState,
-        // 8dp here + 4dp around each card = 12dp from the edge of the panel.
-        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = spaceAtEnd),
+        // 8dp here + 4dp around each card = 12dp from the edge of the screen.
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = spaceAtEnd),
         modifier = modifier.popIn(key = look)
     ) {
         items(blocks, key = { it.id }) { block ->
@@ -243,7 +240,7 @@ fun BlockGrid(
 
             Card(
                 onClick = { onOpenBlock(block) },
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = cardColor,
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -274,7 +271,6 @@ fun BlockGrid(
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
                     )
                     // Notes have no tasks, so they get no counter either.
