@@ -2,6 +2,11 @@ package com.example.dailynotes.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.dailynotes.R
@@ -55,9 +61,13 @@ fun AddButton(
     }
 
     Box(contentAlignment = Alignment.BottomEnd, modifier = modifier) {
-        if (showChoices) {
-            BackHandler { showChoices = false }
-            // Darkens the lists. A tap anywhere next to the choices closes them.
+        BackHandler(enabled = showChoices) { showChoices = false }
+        // Darkens the lists. A tap anywhere next to the choices closes them.
+        AnimatedVisibility(
+            visible = showChoices,
+            enter = fadeIn(fastAnimation()),
+            exit = fadeOut(fastAnimation())
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -69,6 +79,8 @@ fun AddButton(
                         onClick = { showChoices = false }
                     )
             )
+        }
+        CornerVisibility(visible = showChoices) {
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -77,7 +89,8 @@ fun AddButton(
                 ChoiceButton(R.drawable.ic_checked, "New list") { askName(forNote = false) }
                 ChoiceButton(R.drawable.ic_note, "New note") { askName(forNote = true) }
             }
-        } else {
+        }
+        CornerVisibility(visible = !showChoices) {
             FloatingActionButton(
                 onClick = { if (canAddNote) showChoices = true else askName(forNote = false) },
                 shape = CircleShape,
@@ -103,6 +116,19 @@ fun AddButton(
             action = "Add",
             isTaken = isTaken
         )
+    }
+}
+
+/** Grows out of the bottom right corner, and shrinks back into it. */
+@Composable
+private fun CornerVisibility(visible: Boolean, content: @Composable () -> Unit) {
+    val corner = TransformOrigin(1f, 1f)
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(fastAnimation()) + scaleIn(fastAnimation(), 0.7f, corner),
+        exit = fadeOut(fastAnimation()) + scaleOut(fastAnimation(), 0.7f, corner)
+    ) {
+        content()
     }
 }
 

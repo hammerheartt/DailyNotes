@@ -1,5 +1,11 @@
 package com.example.dailynotes.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -127,22 +133,29 @@ fun BlocksScreen(
                         onClick = { onShowPausedChange(!showPaused) }
                     )
 
-                    if (showPaused && pausedBlocks.isEmpty()) {
-                        Text(
-                            text = "No paused lists.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 16.dp)
-                        )
-                    } else if (showPaused) {
-                        BlockGrid(
-                            blocks = pausedBlocks,
-                            itemsByBlock = itemsByBlock,
-                            today = today,
-                            order = order,
-                            isWide = isWide,
-                            onOpenBlock = onOpenBlock,
-                            onDoneChange = onDoneChange
-                        )
+                    // Top: the first cards stay under the bar while the panel opens and closes.
+                    AnimatedVisibility(
+                        visible = showPaused,
+                        enter = expandVertically(fastAnimation(), Alignment.Top) + fadeIn(fastAnimation()),
+                        exit = shrinkVertically(fastAnimation(), Alignment.Top) + fadeOut(fastAnimation())
+                    ) {
+                        if (pausedBlocks.isEmpty()) {
+                            Text(
+                                text = "No paused lists.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 16.dp)
+                            )
+                        } else {
+                            BlockGrid(
+                                blocks = pausedBlocks,
+                                itemsByBlock = itemsByBlock,
+                                today = today,
+                                order = order,
+                                isWide = isWide,
+                                onOpenBlock = onOpenBlock,
+                                onDoneChange = onDoneChange
+                            )
+                        }
                     }
                 }
             }
@@ -152,6 +165,8 @@ fun BlocksScreen(
 
 @Composable
 fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
+    val arrowAngle by animateFloatAsState(if (isOpen) 0f else 180f, fastAnimation())
+
     // No own shape or space around it: the panel gives it the round corners.
     Surface(onClick = onClick, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
         Row(
@@ -165,7 +180,7 @@ fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
                     contentDescription = if (isOpen) "Hide" else "Show",
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .rotate(if (isOpen) 0f else 180f)
+                        .rotate(arrowAngle)
                 )
             }
         }
