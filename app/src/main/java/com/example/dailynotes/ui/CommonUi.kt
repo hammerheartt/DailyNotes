@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +107,6 @@ fun ScreenHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
@@ -211,7 +209,7 @@ fun ItemRow(
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = if (compact) {
-                Modifier.padding(horizontal = 10.dp, vertical = 8.dp).size(20.dp)
+                Modifier.padding(start = 10.dp, top = 7.dp, end = 8.dp, bottom = 7.dp).size(16.dp)
             } else {
                 Modifier.padding(12.dp)
             }

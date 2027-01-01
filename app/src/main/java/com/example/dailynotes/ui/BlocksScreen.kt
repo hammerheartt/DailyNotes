@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -257,7 +256,7 @@ fun BlockGrid(
                         }
                     )
                     .padding(4.dp)
-                    .then(if (isWide) Modifier else Modifier.height(156.dp))
+                    .then(if (isWide) Modifier else Modifier.height(132.dp))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -268,7 +267,6 @@ fun BlockGrid(
                     Text(
                         text = block.title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
