@@ -34,7 +34,7 @@ class AddItemActivity : ComponentActivity() {
                         hint = "New task",
                         maxLength = MAX_ITEM_TEXT_LENGTH,
                         onAdd = { text -> addItem(blockId, text) },
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(8.dp),
                         autoFocus = true
                     )
                 }

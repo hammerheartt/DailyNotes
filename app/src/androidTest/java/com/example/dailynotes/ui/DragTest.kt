@@ -61,7 +61,7 @@ class DragTest {
             }
             Thread.sleep(1000)
 
-            // 32dp from the edge is the middle of the first or last row.
+            // 32dp from the edge is inside the first or last row.
             drag(from = top + 32 * dp, to = bottom + 50 * dp)
             assertEquals((2..30).toList() + 1, items.map { it.id })
 

@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
@@ -104,7 +106,7 @@ class ScreensTest {
                     blockItems = items,
                     today = today,
                     onBack = {},
-                    onAddItem = {},
+                    onAddItem = { addedNames.add(it) },
                     onDoneChange = ::setDone,
                     onUntickAll = { items = items.map { it.copy(lastDone = null) } },
                     onRenameItem = { _, _ -> },
@@ -216,6 +218,38 @@ class ScreensTest {
         compose.onNodeWithContentDescription("New note").assertDoesNotExist()
         // The touch still does its normal job.
         compose.onNodeWithText("Last changed").assertIsDisplayed()
+    }
+
+    @Test
+    fun newTaskIsAddedInTheFirstRowOfTheList() {
+        showList()
+        val field = compose.onNode(hasSetTextAction())
+        // Add is there only when there is something to add.
+        compose.onNodeWithText("Add").assertDoesNotExist()
+        field.performTextInput("  ")
+        compose.onNodeWithText("Add").assertDoesNotExist()
+
+        field.performTextInput("Five")
+        compose.onNodeWithText("Add").performClick()
+        // The field is empty again and ready for the next one.
+        compose.onNodeWithText("New task").assertIsDisplayed()
+        field.assertIsFocused()
+
+        field.performTextInput("Six")
+        field.performImeAction()
+        assertEquals(listOf("Five", "Six"), addedNames)
+    }
+
+    @Test
+    fun tapOnATaskClosesTheKeyboard() {
+        showList()
+        val field = compose.onNode(hasSetTextAction())
+
+        // On the "+", left of the text.
+        field.performTouchInput { click(Offset(height / 2f, centerY)) }
+        field.assertIsFocused()
+        compose.onNodeWithText("Two").performClick()
+        field.assertIsNotFocused()
     }
 
     @Test

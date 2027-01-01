@@ -36,7 +36,8 @@ fun TaskList(
 
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(8.dp),
+        // No space at the top, because the "New task" row is right above.
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
         // While dragging, the finger moves the task and not the list.
         userScrollEnabled = drag.draggedId == null,
         modifier = Modifier.dragToReorder(drag, blockItems, onNewOrder)

@@ -3,24 +3,24 @@ package com.example.dailynotes.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -130,7 +131,10 @@ fun fieldColors() = TextFieldDefaults.colors(
     errorIndicatorColor = Color.Transparent
 )
 
-/** A text field with the Add button inside. */
+/**
+ * Looks like a row of the list: "+" above the checkboxes, and the text above the names of the tasks.
+ * It has no box of its own. Add appears only when there is something to add.
+ */
 @Composable
 fun AddRow(
     hint: String,
@@ -142,6 +146,8 @@ fun AddRow(
     var newText by rememberSaveable { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val colors = MaterialTheme.colorScheme
+    val textStyle = MaterialTheme.typography.bodyLarge
 
     LaunchedEffect(Unit) {
         if (autoFocus) focusRequester.requestFocus()
@@ -155,35 +161,53 @@ fun AddRow(
         }
     }
 
-    TextField(
-        value = newText,
-        onValueChange = { newText = it.take(maxLength) },
-        placeholder = { Text(hint) },
-        trailingIcon = {
-            Button(
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        // The text field without any look. TextField has its own spaces, they would not fit the tasks.
+        BasicTextField(
+            value = newText,
+            onValueChange = { newText = it.take(maxLength) },
+            singleLine = true,
+            textStyle = textStyle.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            // The Done key on the keyboard does the same as the Add button.
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { add() }),
+            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+            // What is drawn around the typed text (innerField). A tap on the "+" is a tap on the field.
+            decorationBox = { innerField ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (newText.isEmpty()) {
+                            Text(text = hint, style = textStyle, color = colors.onSurfaceVariant)
+                        }
+                        innerField()
+                    }
+                }
+            }
+        )
+        if (newText.isNotBlank()) {
+            TextButton(
                 onClick = {
                     add()
                     focusRequester.requestFocus()
                     // For when the field has focus, but the keyboard was closed with Back.
                     keyboard?.show()
                 },
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.padding(end = 8.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Text("Add")
             }
-        },
-        singleLine = true,
-        // The Done key on the keyboard does the same as the Add button.
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Sentences,
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(onDone = { add() }),
-        shape = MaterialTheme.shapes.small,
-        colors = fieldColors(),
-        modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
-    )
+        }
+    }
 }
 
 /**

@@ -1,6 +1,7 @@
 package com.example.dailynotes.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -109,19 +110,12 @@ fun BlockScreen(
                 NoteEditor(note = block.note, onSave = onSaveNote)
             }
         } else {
-            AddRow(
-                hint = "New task",
-                maxLength = MAX_ITEM_TEXT_LENGTH,
-                onAdd = onAddItem,
-                modifier = Modifier.padding(12.dp)
-            )
-
             if (block.isFreeDay(today)) {
                 Text(
                     text = NOTHING_TODAY,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp)
                 )
             }
 
@@ -129,18 +123,35 @@ fun BlockScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .closeKeyboardOnTouch()
-                    .padding(horizontal = 12.dp)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp)
             ) {
-                TaskList(
-                    block = block,
-                    blockItems = blockItems,
-                    today = today,
-                    onDoneChange = onDoneChange,
-                    onEdit = { item -> editedItem = item },
-                    onDelete = { item -> deleteWithUndo(item) },
-                    onNewOrder = onNewOrder
+                // Not part of the scrolling list, so it always stays at the top.
+                AddRow(
+                    hint = "New task",
+                    maxLength = MAX_ITEM_TEXT_LENGTH,
+                    onAdd = onAddItem,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp)
                 )
+                if (blockItems.isNotEmpty()) {
+                    RowLine(Modifier.padding(horizontal = 20.dp))
+                }
+                // All the space under the row, also where there are no tasks.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .closeKeyboardOnTouch()
+                ) {
+                    TaskList(
+                        block = block,
+                        blockItems = blockItems,
+                        today = today,
+                        onDoneChange = onDoneChange,
+                        onEdit = { item -> editedItem = item },
+                        onDelete = { item -> deleteWithUndo(item) },
+                        onNewOrder = onNewOrder
+                    )
+                }
             }
         }
     }
