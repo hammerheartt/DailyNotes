@@ -1,6 +1,5 @@
 package com.example.dailynotes.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,15 +14,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.dailynotes.R
 import com.example.dailynotes.data.BlockOrder
 
-/** The tools above the grid, on the right side. */
+/** The row above the grid: the name of the tab on the left, the tools on the right. */
 @Composable
 fun ToolRow(
+    title: String,
     order: BlockOrder,
     onOrderChange: (BlockOrder) -> Unit,
     isWide: Boolean,
@@ -32,9 +33,15 @@ fun ToolRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        horizontalArrangement = Arrangement.End,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)
     ) {
+        // weight: the title takes the free space and pushes the tools to the right.
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f)
+        )
         SortButton(order = order, onOrderChange = onOrderChange)
         // Shows the view that you get with a tap, not the one you have.
         if (isWide) {

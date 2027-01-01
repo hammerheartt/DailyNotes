@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,16 +18,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,6 +88,7 @@ fun BlocksScreen(
         Column {
             // Outside of the grid, so it stays visible while the grid scrolls.
             ToolRow(
+                title = tab.label,
                 order = order,
                 onOrderChange = onOrderChange,
                 isWide = isWide,
@@ -122,12 +123,11 @@ fun BlocksScreen(
 
             if (tab == BlockTab.DAILY) {
                 // As high as its content, but never more than half of the screen.
-                Column(modifier = Modifier.padding(top = 8.dp).heightIn(max = halfHeight)) {
+                Column(modifier = Modifier.heightIn(max = halfHeight)) {
                     PausedBar(
                         count = pausedBlocks.size,
                         isOpen = showPaused,
-                        onClick = { onShowPausedChange(!showPaused) },
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                        onClick = { onShowPausedChange(!showPaused) }
                     )
 
                     // Top: the first cards stay under the bar while the lists open and close.
@@ -140,7 +140,7 @@ fun BlocksScreen(
                             Text(
                                 text = "No paused lists.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 16.dp)
+                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 16.dp)
                             )
                         } else {
                             BlockGrid(
@@ -160,31 +160,32 @@ fun BlocksScreen(
     }
 }
 
+/** A simple line over the full width, like the bottom bar under it. The whole line can be tapped. */
 @Composable
-fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
     val arrowAngle by animateFloatAsState(if (isOpen) 0f else 180f, fastAnimation())
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
+    RowLine()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .height(44.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
-        ) {
-            Text(text = "Paused ($count)", modifier = Modifier.weight(1f))
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_down),
-                    contentDescription = if (isOpen) "Hide" else "Show",
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .rotate(arrowAngle)
-                )
-            }
-        }
+        Text(
+            text = "Paused ($count)",
+            style = MaterialTheme.typography.titleMedium,
+            color = grey,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_down),
+            contentDescription = if (isOpen) "Hide" else "Show",
+            tint = grey,
+            modifier = Modifier.size(20.dp).rotate(arrowAngle)
+        )
     }
 }
 

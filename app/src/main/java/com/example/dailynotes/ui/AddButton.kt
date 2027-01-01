@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -35,7 +36,7 @@ import com.example.dailynotes.R
 import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 
 /** Free space that a list needs at its end, so the button does not cover the last row. */
-val ADD_BUTTON_SPACE = 88.dp
+val ADD_BUTTON_SPACE = 76.dp
 
 /**
  * The round "+" in the bottom right corner of its area. It asks for the name in a small window.
@@ -96,12 +97,12 @@ fun AddButton(
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(16.dp).size(64.dp)
+                modifier = Modifier.padding(16.dp).size(52.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = if (canAddNote) "New list or note" else "New list",
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
@@ -140,7 +141,8 @@ private fun ChoiceButton(@DrawableRes icon: Int, text: String, onClick: () -> Un
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         // Screen readers read only the icon here, this button hides its text from them.
-        icon = { Icon(painterResource(icon), contentDescription = text) },
-        text = { Text(text) }
+        icon = { Icon(painterResource(icon), contentDescription = text, Modifier.size(20.dp)) },
+        text = { Text(text) },
+        modifier = Modifier.height(48.dp)
     )
 }
