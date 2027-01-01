@@ -40,6 +40,14 @@ interface BlockDao {
     @Query("UPDATE Block SET title = :title, updatedAt = :now WHERE id = :blockId")
     suspend fun renameBlock(blockId: Int, title: String, now: Long = System.currentTimeMillis())
 
+    @Query("UPDATE Block SET title = :title, days = :days, updatedAt = :now WHERE id = :blockId")
+    suspend fun editBlock(
+        blockId: Int,
+        title: String,
+        days: Set<DayOfWeek>,
+        now: Long = System.currentTimeMillis()
+    )
+
     @Query("UPDATE Block SET note = :note, updatedAt = :now WHERE id = :blockId")
     suspend fun setNote(blockId: Int, note: String, now: Long = System.currentTimeMillis())
 

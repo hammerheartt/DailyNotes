@@ -196,7 +196,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 onNewOrder = { itemIds -> viewModel.saveOrder(openBlock, itemIds) },
                 onSaveNote = { text -> viewModel.saveNote(openBlock, text) },
                 isTitleTaken = { allBlocks.hasTitle(it, openBlock.tab, exceptId = openBlock.id) },
-                onRenameBlock = { newTitle -> viewModel.renameBlock(openBlock, newTitle) },
+                onEditBlock = { title, days -> viewModel.editBlock(openBlock, title, days) },
                 onActiveChange = { isActive -> viewModel.setActive(openBlock, isActive) },
                 onDeleteBlock = {
                     viewModel.deleteBlock(openBlock)

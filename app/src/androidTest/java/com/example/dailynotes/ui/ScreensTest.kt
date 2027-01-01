@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import com.example.dailynotes.data.ALL_DAYS
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockOrder
 import com.example.dailynotes.data.BlockTab
@@ -41,6 +42,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Shows one screen with made-up data and taps on it. No database. */
@@ -57,6 +59,7 @@ class ScreensTest {
     )
     private val addedNames = mutableListOf<String>()
     private var isDeleted = false
+    private var edited: Pair<String, Set<DayOfWeek>>? = null
     private var isSearchOpen = false
     private var isWide by mutableStateOf(false)
     private var showAddChoices by mutableStateOf(false)
@@ -108,7 +111,7 @@ class ScreensTest {
                     onNewOrder = { ids -> items = items.sortedBy { ids.indexOf(it.id) } },
                     onSaveNote = {},
                     isTitleTaken = { false },
-                    onRenameBlock = {},
+                    onEditBlock = { title, days -> edited = title to days },
                     onActiveChange = {},
                     onDeleteBlock = { isDeleted = true },
                     messageBar = messageBar,
@@ -322,6 +325,37 @@ class ScreensTest {
         compose.waitForIdle()
 
         assertEquals(before, items)
+    }
+
+    @Test
+    fun weekdaysAreChosenInTheEditWindow() {
+        showList()
+        compose.onNodeWithContentDescription("Edit list").performClick()
+
+        compose.onNodeWithContentDescription("Tuesday").assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithContentDescription("Sunday").performClick()
+        compose.onNodeWithContentDescription("Sunday").performClick().assertIsOn()
+        compose.onNodeWithText("Save").performClick()
+
+        assertEquals("Morning" to ALL_DAYS - DayOfWeek.TUESDAY, edited)
+    }
+
+    @Test
+    fun oneWeekdayAlwaysStaysOn() {
+        showList(morning.copy(days = setOf(DayOfWeek.FRIDAY)))
+        compose.onNodeWithContentDescription("Edit list").performClick()
+
+        compose.onNodeWithContentDescription("Monday").assertIsOff()
+        compose.onNodeWithContentDescription("Friday").performClick().assertIsOn()
+    }
+
+    @Test
+    fun generalListHasNoWeekdays() {
+        showList(morning.copy(tab = BlockTab.GENERAL))
+        compose.onNodeWithContentDescription("Edit list").performClick()
+
+        compose.onNodeWithText("Rename list").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Monday").assertDoesNotExist()
     }
 
     @Test

@@ -46,6 +46,7 @@ class BlockDaoTest {
     fun everyChangeMovesTheListToTheTop() = runBlocking {
         val changes = listOf<suspend () -> Unit>(
             { dao.renameBlock(2, "Second") },
+            { dao.editBlock(2, "Second", setOf(DayOfWeek.MONDAY)) },
             { dao.setActive(2, false) },
             { dao.setNote(2, "Text") },
             { dao.addItem(Item(blockId = 2, text = "New")) },
@@ -114,7 +115,8 @@ class BlockDaoTest {
     @Test
     fun weekdaysAreSaved() = runBlocking {
         val days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
-        dao.addBlock(Block(id = 3, title = "Workout", days = days))
+        dao.addBlock(Block(id = 3, title = "New"))
+        dao.editBlock(3, "Workout", days)
 
         val saved = dao.getAllBlocks().first().associate { it.title to it.days }
         assertEquals(mapOf("First" to ALL_DAYS, "Second" to ALL_DAYS, "Workout" to days), saved)

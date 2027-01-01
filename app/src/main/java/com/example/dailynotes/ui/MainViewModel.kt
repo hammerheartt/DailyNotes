@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 private const val IS_WIDE = "isWide"
@@ -61,7 +62,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addBlock(block: Block) = save { dao.addBlock(block) }
 
-    fun renameBlock(block: Block, title: String) = save { dao.renameBlock(block.id, title) }
+    fun editBlock(block: Block, title: String, days: Set<DayOfWeek>) = save {
+        dao.editBlock(block.id, title, days)
+    }
 
     fun setActive(block: Block, isActive: Boolean) = save { dao.setActive(block.id, isActive) }
 

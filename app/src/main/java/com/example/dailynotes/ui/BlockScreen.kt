@@ -23,6 +23,7 @@ import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 import com.example.dailynotes.data.MAX_ITEM_TEXT_LENGTH
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 @Composable
@@ -40,7 +41,7 @@ fun BlockScreen(
     onNewOrder: (itemIds: List<Int>) -> Unit,
     onSaveNote: (String) -> Unit,
     isTitleTaken: (String) -> Boolean,
-    onRenameBlock: (String) -> Unit,
+    onEditBlock: (title: String, days: Set<DayOfWeek>) -> Unit,
     onActiveChange: (Boolean) -> Unit,
     onDeleteBlock: () -> Unit,
     messageBar: SnackbarHostState,
@@ -49,7 +50,7 @@ fun BlockScreen(
     val kind = if (block.isNote) "note" else "list"
     var askDelete by remember { mutableStateOf(false) }
     var askUntick by remember { mutableStateOf(false) }
-    var renameBlock by remember { mutableStateOf(false) }
+    var editBlock by remember { mutableStateOf(false) }
     var editedItem by remember { mutableStateOf<Item?>(null) }
 
     // This scope ends when the list is closed. The message then disappears too,
@@ -78,7 +79,7 @@ fun BlockScreen(
             onBack = onBack,
             modifier = Modifier.closeKeyboardOnTouch()
         ) {
-            IconAction(R.drawable.ic_edit, "Rename $kind") { renameBlock = true }
+            IconAction(R.drawable.ic_edit, "Edit $kind") { editBlock = true }
             if (block.tab == BlockTab.DAILY) {
                 if (block.isActive) {
                     IconAction(R.drawable.ic_pause, "Pause") { onActiveChange(false) }
@@ -132,13 +133,21 @@ fun BlockScreen(
         }
     }
 
-    if (renameBlock) {
+    if (editBlock && block.tab == BlockTab.DAILY) {
+        EditListDialog(
+            block = block,
+            isTaken = isTitleTaken,
+            onSave = onEditBlock,
+            onClose = { editBlock = false }
+        )
+    } else if (editBlock) {
+        // Only Daily lists have weekdays, so here there is only the name.
         NameDialog(
             title = "Rename $kind",
             currentName = block.title,
             maxLength = MAX_BLOCK_TITLE_LENGTH,
-            onSave = onRenameBlock,
-            onClose = { renameBlock = false },
+            onSave = { title -> onEditBlock(title, block.days) },
+            onClose = { editBlock = false },
             isTaken = isTitleTaken
         )
     }

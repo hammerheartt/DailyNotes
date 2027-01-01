@@ -92,7 +92,10 @@ fun ConfirmDialog(
     }
 }
 
-/** Asks for a name, for something new or to rename something. action is the text of the save button. */
+/**
+ * Asks for a name, for something new or to rename something. action is the text of the save button.
+ * content is for more things to choose, under the text field.
+ */
 @Composable
 fun NameDialog(
     title: String,
@@ -101,7 +104,9 @@ fun NameDialog(
     onClose: () -> Unit,
     currentName: String = "",
     action: String = "Save",
-    isTaken: (String) -> Boolean = { false }
+    isTaken: (String) -> Boolean = { false },
+    autoFocus: Boolean = true,
+    content: @Composable () -> Unit = {}
 ) {
     val field = rememberTextFieldState(currentName)
     val newName = field.text.toString().trim()
@@ -115,7 +120,7 @@ fun NameDialog(
     }
 
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+        if (autoFocus) focusRequester.requestFocus()
     }
 
     SmallWindow(
@@ -151,5 +156,6 @@ fun NameDialog(
                 .heightIn(min = 46.dp)
                 .focusRequester(focusRequester)
         )
+        content()
     }
 }
