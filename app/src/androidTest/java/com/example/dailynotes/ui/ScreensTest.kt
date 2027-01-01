@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.example.dailynotes.data.ALL_DAYS
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockOrder
@@ -72,11 +73,11 @@ class ScreensTest {
         items = items.map { if (it.id == item.id) newItem else it }
     }
 
-    private fun showGrid(tab: BlockTab = BlockTab.DAILY) = compose.setContent {
+    private fun showGrid(tab: BlockTab = BlockTab.DAILY, days: Set<DayOfWeek> = ALL_DAYS) = compose.setContent {
         DailyNotesTheme {
             BlocksScreen(
                 tab = tab,
-                blocks = listOf(morning.copy(tab = tab)),
+                blocks = listOf(morning.copy(tab = tab, days = days)),
                 allItems = items,
                 today = today,
                 showPaused = false,
@@ -363,6 +364,37 @@ class ScreensTest {
 
         compose.onNodeWithContentDescription("Monday").assertIsOff()
         compose.onNodeWithContentDescription("Friday").performClick().assertIsOn()
+    }
+
+    @Test
+    fun cardOnAFreeDayCanOnlyBeOpened() {
+        // today is a Sunday.
+        showGrid(days = setOf(DayOfWeek.FRIDAY))
+        compose.onNodeWithText("Nothing today").assertIsDisplayed()
+
+        // On the grey checkbox, which is left of the name of the task.
+        val name = compose.onNodeWithText("One", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val toCheckbox = with(compose.density) { 16.dp.toPx() }
+        compose.onRoot().performTouchInput { click(Offset(name.left - toCheckbox, name.center.y)) }
+
+        assertTrue(items.all { it.lastDone == null })
+        assertEquals(morning.id, opened?.id)
+    }
+
+    @Test
+    fun openListOnAFreeDayCanBeChangedButNotTicked() {
+        showList(morning.copy(days = setOf(DayOfWeek.FRIDAY)))
+        compose.onNodeWithText("Nothing today").assertIsDisplayed()
+
+        compose.onNodeWithText("One").assertIsNotEnabled().performClick()
+        assertTrue(items.all { it.lastDone == null })
+
+        drag("One", rows = 2f)
+        compose.waitForIdle()
+        assertEquals(listOf("Two", "Three", "One", "Four"), items.map { it.text })
+
+        compose.onAllNodesWithContentDescription("Delete task")[0].performClick()
+        compose.onNodeWithText("Two").assertDoesNotExist()
     }
 
     @Test

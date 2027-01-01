@@ -155,6 +155,7 @@ fun WidgetContent(block: Block?, blockItems: List<Item>, today: LocalDate) {
                     WidgetItemRow(
                         item = item,
                         isDone = isDone(item),
+                        isFreeDay = block != null && block.isFreeDay(today),
                         showLine = item != sortedItems.last()
                     )
                 }
@@ -219,8 +220,29 @@ fun HeaderIcon(@DrawableRes icon: Int, description: String, onClick: Action) {
     )
 }
 
+/** Only a picture of a checkbox, because a real one always changes when it is tapped. */
 @Composable
-fun WidgetItemRow(item: Item, isDone: Boolean, showLine: Boolean) {
+private fun FreeDayRow(item: Item, isDone: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = GlanceModifier.padding(top = 6.dp, bottom = 6.dp)
+    ) {
+        Image(
+            provider = ImageProvider(if (isDone) R.drawable.ic_checked else R.drawable.ic_unchecked),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(ColorProvider(DimGrey)),
+            modifier = GlanceModifier.size(32.dp).padding(4.dp)
+        )
+        Text(
+            text = item.text,
+            style = TextStyle(color = ColorProvider(DimGrey)),
+            maxLines = 2
+        )
+    }
+}
+
+@Composable
+fun WidgetItemRow(item: Item, isDone: Boolean, isFreeDay: Boolean, showLine: Boolean) {
     val textColor = if (isDone) DimGrey else BrightGrey
     val toggle = actionRunCallback<ToggleItemAction>(
         actionParametersOf(ITEM_ID to item.id, NEW_IS_DONE to !isDone)
@@ -232,22 +254,26 @@ fun WidgetItemRow(item: Item, isDone: Boolean, showLine: Boolean) {
             .padding(horizontal = 12.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Row(
-            modifier = GlanceModifier
-                .padding(top = 6.dp, end = 48.dp, bottom = 6.dp)
-                .clickable(toggle)
-        ) {
-            CheckBox(
-                checked = isDone,
-                onCheckedChange = toggle,
-                text = item.text,
-                style = TextStyle(color = ColorProvider(textColor)),
-                colors = CheckboxDefaults.colors(
-                    checkedColor = ColorProvider(BrightGrey),
-                    uncheckedColor = ColorProvider(SoftGrey)
-                ),
-                maxLines = 2
-            )
+        if (isFreeDay) {
+            FreeDayRow(item, isDone)
+        } else {
+            Row(
+                modifier = GlanceModifier
+                    .padding(top = 6.dp, end = 48.dp, bottom = 6.dp)
+                    .clickable(toggle)
+            ) {
+                CheckBox(
+                    checked = isDone,
+                    onCheckedChange = toggle,
+                    text = item.text,
+                    style = TextStyle(color = ColorProvider(textColor)),
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = ColorProvider(BrightGrey),
+                        uncheckedColor = ColorProvider(SoftGrey)
+                    ),
+                    maxLines = 2
+                )
+            }
         }
         if (showLine) {
             Spacer(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(MediumGrey))

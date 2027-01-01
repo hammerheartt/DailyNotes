@@ -189,6 +189,8 @@ fun AddRow(
 /**
  * compact: a smaller row with one line of text, for the cards. There only the checkbox ticks,
  * so a tap on the text goes to the card and opens the list. Otherwise the whole row ticks.
+ * isEnabled = false: grey and can't be ticked, for a free day. On a card the checkbox then
+ * opens the list too, like the rest of the card.
  */
 @Composable
 fun ItemRow(
@@ -198,16 +200,25 @@ fun ItemRow(
     modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    compact: Boolean = false
+    compact: Boolean = false,
+    isEnabled: Boolean = true
 ) {
+    val colors = MaterialTheme.colorScheme
+
     // No ripple, and a plain icon instead of Checkbox, because Checkbox always animates.
-    val tickOnTap = Modifier.toggleable(
-        value = isDone,
-        interactionSource = null,
-        indication = null,
-        role = Role.Checkbox,
-        onValueChange = onDoneChange
-    )
+    val tickOnTap = if (compact && !isEnabled) {
+        // A disabled toggleable would still catch the tap, and the card would not open.
+        Modifier
+    } else {
+        Modifier.toggleable(
+            value = isDone,
+            enabled = isEnabled,
+            interactionSource = null,
+            indication = null,
+            role = Role.Checkbox,
+            onValueChange = onDoneChange
+        )
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -215,12 +226,12 @@ fun ItemRow(
     ) {
         Icon(
             painter = painterResource(if (isDone) R.drawable.ic_checked else R.drawable.ic_unchecked),
-            // For screen readers. In the big row the text already belongs to the checkbox.
-            contentDescription = if (compact) item.text else null,
-            tint = if (isDone) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+            // For screen readers. Only the checkbox on a card needs it, elsewhere the text is read.
+            contentDescription = if (compact && isEnabled) item.text else null,
+            tint = when {
+                !isEnabled -> colors.outline
+                isDone -> colors.primary
+                else -> colors.onSurfaceVariant
             },
             modifier = if (compact) {
                 // tickOnTap is first, so the space around the icon ticks too.
@@ -233,6 +244,7 @@ fun ItemRow(
         )
         Text(
             text = item.text,
+            color = if (isEnabled) colors.onSurface else colors.outline,
             style = if (compact) {
                 MaterialTheme.typography.bodyMedium
             } else {

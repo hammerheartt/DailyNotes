@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,7 @@ import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 import com.example.dailynotes.data.MAX_ITEM_TEXT_LENGTH
+import com.example.dailynotes.data.NOTHING_TODAY
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -112,6 +115,15 @@ fun BlockScreen(
                 onAdd = onAddItem,
                 modifier = Modifier.padding(12.dp)
             )
+
+            if (block.isFreeDay(today)) {
+                Text(
+                    text = NOTHING_TODAY,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                )
+            }
 
             Panel(
                 modifier = Modifier

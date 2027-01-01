@@ -14,6 +14,9 @@ const val MAX_NOTE_LENGTH = 5000
 
 val ALL_DAYS: Set<DayOfWeek> = DayOfWeek.entries.toSet()
 
+/** Stands in place of the counter on a free day. */
+const val NOTHING_TODAY = "Nothing today"
+
 /** For the database and the backup file: Monday is 1, Sunday is 7, so "135" is Mon, Wed and Fri. */
 fun Set<DayOfWeek>.toText(): String = sorted().joinToString("") { it.value.toString() }
 
@@ -44,9 +47,12 @@ data class Block(
         BlockTab.GENERAL -> item.lastDone != null
     }
 
+    /** True if a Daily list has nothing to do today. Then its tasks are grey and can't be ticked. */
+    fun isFreeDay(today: LocalDate): Boolean = tab == BlockTab.DAILY && today.dayOfWeek !in days
+
     /** Done tasks and all tasks, like "2/5". items are the items of this block. */
     fun counter(items: List<Item>, today: LocalDate): String =
-        "${items.count { isDone(it, today) }}/${items.size}"
+        if (isFreeDay(today)) NOTHING_TODAY else "${items.count { isDone(it, today) }}/${items.size}"
 }
 
 @Entity(

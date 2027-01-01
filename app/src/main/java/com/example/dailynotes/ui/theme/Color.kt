@@ -10,6 +10,5 @@ val LineGrey = Color(0x24A3A3A9)   // thin lines between rows: SoftGrey, but alm
 val ActiveGrey = Color(0xFF4A4A51) // sort menu, dragged task, message bar
 val DimGrey = Color(0xFF7A7A80)    // done tasks in the widget
 val SoftGrey = Color(0xFFA3A3A9)   // less important text and icons
-val PaleGrey = Color(0xFFB4B4BA)   // weekend days that are on
 val BrightGrey = Color(0xFFE0E0E5) // main text, buttons, ticked boxes
 val SoftRed = Color(0xFFE5645F)    // "Delete everything" and error texts

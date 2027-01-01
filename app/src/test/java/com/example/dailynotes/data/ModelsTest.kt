@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Runs on the PC, without a phone. */
@@ -36,6 +37,34 @@ class ModelsTest {
 
         assertEquals("1/3", daily.counter(items, today))
         assertEquals("2/3", general.counter(items, today))
+    }
+
+    @Test
+    fun dailyListIsFreeOnTheOtherWeekdays() {
+        val workout = daily.copy(days = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
+        val monday = LocalDate.of(2026, 3, 2)
+
+        val freeDays = (0L..6L).map { monday.plusDays(it) }.filter { workout.isFreeDay(it) }
+        assertEquals(listOf(3, 4, 5, 7, 8), freeDays.map { it.dayOfMonth })
+
+        val items = listOf(itemDone(null))
+        assertEquals("0/1", workout.counter(items, monday))
+        assertEquals("Nothing today", workout.counter(items, monday.plusDays(1)))
+    }
+
+    @Test
+    fun generalListHasNoFreeDays() {
+        assertFalse(general.copy(days = setOf(DayOfWeek.MONDAY)).isFreeDay(today))
+    }
+
+    @Test
+    fun daysAsTextAndBack() {
+        val days = setOf(DayOfWeek.FRIDAY, DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)
+
+        assertEquals("135", days.toText())
+        assertEquals(days, daysFromText("135"))
+        // The migration to version 5 writes this text for all old lists.
+        assertEquals(ALL_DAYS, daysFromText("1234567"))
     }
 
     @Test

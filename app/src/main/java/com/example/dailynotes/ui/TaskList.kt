@@ -76,7 +76,8 @@ fun TaskList(
                                 if (drag.draggedId == null) onDoneChange(item, isChecked)
                             },
                             onEdit = { onEdit(item) },
-                            onDelete = { onDelete(item) }
+                            onDelete = { onDelete(item) },
+                            isEnabled = !block.isFreeDay(today)
                         )
                     }
                 }

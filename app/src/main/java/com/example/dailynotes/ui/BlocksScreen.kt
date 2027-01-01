@@ -238,6 +238,7 @@ fun BlockGrid(
             val blockItems = itemsByBlock[block.id].orEmpty()
             val previewItems = blockItems.take(PREVIEW_ITEM_COUNT)
             val hasMore = blockItems.size > PREVIEW_ITEM_COUNT
+            val isFreeDay = block.isFreeDay(today)
 
             Card(
                 onClick = { onOpenBlock(block) },
@@ -270,6 +271,11 @@ fun BlockGrid(
                     Text(
                         text = block.title,
                         style = MaterialTheme.typography.titleMedium,
+                        color = if (isFreeDay) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -294,6 +300,7 @@ fun BlockGrid(
                         isDone = block.isDone(item, today),
                         onDoneChange = { isChecked -> onDoneChange(item, isChecked) },
                         compact = true,
+                        isEnabled = !isFreeDay,
                         modifier = if (isFaded) Modifier.fadeOut(cardColor) else Modifier
                     )
                 }

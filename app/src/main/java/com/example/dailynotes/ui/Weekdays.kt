@@ -55,7 +55,7 @@ fun EditListDialog(
 }
 
 /**
- * Seven small buttons, Monday to Sunday. The weekend stands a bit apart and has its own grey.
+ * Seven small buttons, Monday to Sunday. The weekend stands a bit apart.
  * The last day that is on can't be turned off.
  */
 @Composable
@@ -66,9 +66,7 @@ private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
     ) {
         for (day in DayOfWeek.entries) {
             val isOn = day in days
-            val isWeekend = day >= DayOfWeek.SATURDAY
             val colors = MaterialTheme.colorScheme
-            val onColor = if (isWeekend) colors.tertiary else colors.primary
 
             if (day == DayOfWeek.SATURDAY) Spacer(Modifier.width(4.dp))
 
@@ -78,7 +76,7 @@ private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
                     .weight(1f)
                     .height(36.dp)
                     .clip(MaterialTheme.shapes.small)
-                    .background(if (isOn) onColor else colors.surfaceVariant)
+                    .background(if (isOn) colors.primary else colors.surfaceVariant)
                     .toggleable(
                         value = isOn,
                         interactionSource = null,

@@ -29,10 +29,7 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = ActiveGrey,
     onSecondaryContainer = BrightGrey,
 
-    // Saturday and Sunday
-    tertiary = PaleGrey,
-
-    outline = DimGrey,
+    outline = DimGrey, // tasks on a free day
     outlineVariant = LineGrey, // HorizontalDivider
 
     // The message bar at the bottom ("Task deleted") and its button
