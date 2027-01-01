@@ -128,7 +128,18 @@ fun MainScreen(viewModel: MainViewModel) {
         }
     ) { innerPadding ->
         // consumeWindowInsets: the note's imePadding must not count the bottom bar a second time.
-        val modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+        // popIn: a different screen gets a different key, and a new key starts the animation.
+        val modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .popIn(
+                key = when {
+                    showSettings -> "settings"
+                    openBlock != null -> openBlock.id
+                    showSearch -> "search"
+                    else -> tab
+                }
+            )
 
         if (showSettings) {
             SettingsScreen(
