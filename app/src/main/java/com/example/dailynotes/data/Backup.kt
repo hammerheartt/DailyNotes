@@ -65,6 +65,7 @@ internal fun Backup.toJson(): String {
                 .put("isActive", block.isActive)
                 .put("note", block.note)
                 .put("updatedAt", block.updatedAt)
+                .put("days", block.days.toText())
                 .put("tasks", tasks)
         )
     }
@@ -92,7 +93,9 @@ internal fun parseBackup(text: String): Backup {
             isActive = list.getBoolean("isActive"),
             note = if (list.has("note")) list.getString("note") else null,
             // Older files don't have it. With 0 the lists keep their old order.
-            updatedAt = if (list.has("updatedAt")) list.getLong("updatedAt") else 0
+            updatedAt = if (list.has("updatedAt")) list.getLong("updatedAt") else 0,
+            // Older files don't have it either. Then the list is for every day.
+            days = if (list.has("days")) daysFromText(list.getString("days")) else ALL_DAYS
         )
         blocks.add(block)
 

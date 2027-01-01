@@ -15,6 +15,7 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Every change of a block or its items also sets updatedAt. Only ticking and unticking do not. */
@@ -116,6 +117,14 @@ class DateConverter {
     fun textToDate(text: String?): LocalDate? = text?.let { LocalDate.parse(it) }
 }
 
+class DaysConverter {
+    @ColumnTypeConverter
+    fun daysToText(days: Set<DayOfWeek>): String = days.toText()
+
+    @ColumnTypeConverter
+    fun textToDays(text: String): Set<DayOfWeek> = daysFromText(text)
+}
+
 /** Version 2: a block can be a text note. Old blocks get null, so they stay lists. */
 private val MIGRATION_1_2 = Migration(1, 2) { connection ->
     connection.execSQL("ALTER TABLE Block ADD COLUMN note TEXT")
@@ -131,11 +140,16 @@ private val MIGRATION_3_4 = Migration(3, 4) { connection ->
     connection.execSQL("ALTER TABLE Item ADD COLUMN position INTEGER NOT NULL DEFAULT ${Int.MAX_VALUE}")
 }
 
-/** All migrations, for the app and for MigrationTest. Add every new one here. */
-internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+/** Version 5: blocks have weekdays. Old blocks get all seven, so nothing changes for them. */
+private val MIGRATION_4_5 = Migration(4, 5) { connection ->
+    connection.execSQL("ALTER TABLE Block ADD COLUMN days TEXT NOT NULL DEFAULT '1234567'")
+}
 
-@Database(entities = [Block::class, Item::class], version = 4, exportSchema = false)
-@ColumnTypeConverters(DateConverter::class)
+/** All migrations, for the app and for MigrationTest. Add every new one here. */
+internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+
+@Database(entities = [Block::class, Item::class], version = 5, exportSchema = false)
+@ColumnTypeConverters(DateConverter::class, DaysConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun blockDao(): BlockDao
 

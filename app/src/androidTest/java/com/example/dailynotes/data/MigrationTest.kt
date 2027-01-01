@@ -35,6 +35,7 @@ class MigrationTest {
         context.openOrCreateDatabase(TEST_DB, Context.MODE_PRIVATE, null).use { db ->
             val noteColumn = if (version >= 2) ", `note` TEXT" else ""
             val updatedAtColumn = if (version >= 3) ", `updatedAt` INTEGER NOT NULL" else ""
+            val positionColumn = if (version >= 4) ", `position` INTEGER NOT NULL" else ""
             db.execSQL(
                 "CREATE TABLE `Block` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                     "`title` TEXT NOT NULL, `tab` TEXT NOT NULL, `isActive` INTEGER NOT NULL" +
@@ -42,7 +43,7 @@ class MigrationTest {
             )
             db.execSQL(
                 "CREATE TABLE `Item` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                    "`blockId` INTEGER NOT NULL, `text` TEXT NOT NULL, `lastDone` TEXT, " +
+                    "`blockId` INTEGER NOT NULL, `text` TEXT NOT NULL, `lastDone` TEXT$positionColumn, " +
                     "FOREIGN KEY(`blockId`) REFERENCES `Block`(`id`) " +
                     "ON UPDATE NO ACTION ON DELETE CASCADE )"
             )
@@ -114,6 +115,47 @@ class MigrationTest {
             listOf(
                 Item(id = 1, blockId = 1, text = "First", lastDone = LocalDate.of(2026, 3, 1)),
                 Item(id = 2, blockId = 1, text = "Second")
+            ),
+            data.items
+        )
+    }
+
+    @Test
+    fun version4ListsGetAllDays() {
+        createOldDatabase(version = 4) { db ->
+            db.execSQL(
+                "INSERT INTO Block VALUES (1, 'Workout', 'DAILY', 0, NULL, 50), " +
+                    "(2, 'Ideas', 'GENERAL', 1, 'My text', 40)"
+            )
+            db.execSQL("INSERT INTO Item VALUES (1, 1, 'Squats', '2026-03-01', 1), (2, 1, 'Warm up', NULL, 0)")
+        }
+
+        val data = readWithTodaysCode()
+
+        assertEquals(
+            listOf(
+                Block(id = 1, title = "Workout", isActive = false, updatedAt = 50, days = ALL_DAYS),
+                Block(
+                    id = 2,
+                    title = "Ideas",
+                    tab = BlockTab.GENERAL,
+                    note = "My text",
+                    updatedAt = 40,
+                    days = ALL_DAYS
+                )
+            ),
+            data.blocks
+        )
+        assertEquals(
+            listOf(
+                Item(id = 2, blockId = 1, text = "Warm up", position = 0),
+                Item(
+                    id = 1,
+                    blockId = 1,
+                    text = "Squats",
+                    lastDone = LocalDate.of(2026, 3, 1),
+                    position = 1
+                )
             ),
             data.items
         )

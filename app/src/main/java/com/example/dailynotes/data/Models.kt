@@ -5,11 +5,20 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import java.text.Collator
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 const val MAX_BLOCK_TITLE_LENGTH = 30
 const val MAX_ITEM_TEXT_LENGTH = 100
 const val MAX_NOTE_LENGTH = 5000
+
+val ALL_DAYS: Set<DayOfWeek> = DayOfWeek.entries.toSet()
+
+/** For the database and the backup file: Monday is 1, Sunday is 7, so "135" is Mon, Wed and Fri. */
+fun Set<DayOfWeek>.toText(): String = sorted().joinToString("") { it.value.toString() }
+
+/** Throws an exception if the text has something else than 1 to 7. */
+fun daysFromText(text: String): Set<DayOfWeek> = text.map { DayOfWeek.of(it.digitToInt()) }.toSet()
 
 /** label is the name on the screen. The database stores DAILY and GENERAL, so don't rename those. */
 enum class BlockTab(val label: String) { DAILY("Daily"), GENERAL("General") }
@@ -23,7 +32,9 @@ data class Block(
     val isActive: Boolean = true,
     val note: String? = null,
     /** When it was last changed, in milliseconds. The newest one is first on the screen. */
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** The weekdays on which a Daily list has to be done. General lists don't use it. */
+    val days: Set<DayOfWeek> = ALL_DAYS
 ) {
     val isNote: Boolean get() = note != null
 

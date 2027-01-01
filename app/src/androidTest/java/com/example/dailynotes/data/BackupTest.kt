@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** On the phone, because the JSON classes are a part of Android. No files, only text. */
@@ -13,7 +14,12 @@ class BackupTest {
     @Test
     fun exportAndImportGiveTheSameData() {
         val blocks = listOf(
-            Block(id = 1, title = "Morning \"quoted\"", updatedAt = 30),
+            Block(
+                id = 1,
+                title = "Morning \"quoted\"",
+                updatedAt = 30,
+                days = setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)
+            ),
             Block(id = 2, title = "Paused", isActive = false, updatedAt = 20),
             Block(id = 3, title = "Empty note", tab = BlockTab.GENERAL, note = "", updatedAt = 10),
             Block(id = 4, title = "Note", tab = BlockTab.GENERAL, note = "Two\nlines", updatedAt = 5)
@@ -46,7 +52,9 @@ class BackupTest {
             file(version = 99, LIST_1),
             // The same list twice, so the same id twice.
             file(version = 2, "$LIST_1, $LIST_1"),
-            file(version = 2, LIST_1.replace("DAILY", "WEEKLY"))
+            file(version = 2, LIST_1.replace("DAILY", "WEEKLY")),
+            // There is no weekday 8.
+            file(version = 2, LIST_1.replace("\"isActive\"", "\"days\": \"18\", \"isActive\""))
         )
         for (text in badFiles) {
             assertThrows("Accepted: $text", Exception::class.java) { parseBackup(text) }

@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Uses a database in memory, so it never touches the real lists on the phone. */
@@ -108,6 +109,15 @@ class BlockDaoTest {
         dao.addItem(before[1])
 
         assertEquals(before, dao.getItems().first())
+    }
+
+    @Test
+    fun weekdaysAreSaved() = runBlocking {
+        val days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
+        dao.addBlock(Block(id = 3, title = "Workout", days = days))
+
+        val saved = dao.getAllBlocks().first().associate { it.title to it.days }
+        assertEquals(mapOf("First" to ALL_DAYS, "Second" to ALL_DAYS, "Workout" to days), saved)
     }
 
     @Test
