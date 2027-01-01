@@ -24,7 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,7 +173,7 @@ fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
 
 /**
  * isWide: one card per row, as high as its content. Otherwise two per row, all the same size.
- * blocks are already sorted. order is only needed to scroll to the top when it changes.
+ * blocks are already sorted. order is only needed to scroll to the top and animate when it changes.
  */
 @Composable
 fun BlockGrid(
@@ -194,10 +194,11 @@ fun BlockGrid(
     // The last top is saved, so coming back from a list or search does not scroll.
     val top = Pair(order, blocks.firstOrNull()?.id)
     var lastTop by rememberSaveable { mutableStateOf(top) }
-    LaunchedEffect(top) {
+    // SideEffect and request: it scrolls in the same frame that shows the new order, not one later.
+    SideEffect {
         if (top != lastTop) {
             lastTop = top
-            gridState.scrollToItem(0)
+            gridState.requestScrollToItem(0)
         }
     }
 
@@ -206,7 +207,7 @@ fun BlockGrid(
         state = gridState,
         // 8dp here + 4dp around each card = 12dp from the edge of the panel.
         contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = spaceAtEnd),
-        modifier = modifier
+        modifier = modifier.popIn(key = Pair(order, isWide))
     ) {
         items(blocks, key = { it.id }) { block ->
             val blockItems = itemsByBlock[block.id].orEmpty()
