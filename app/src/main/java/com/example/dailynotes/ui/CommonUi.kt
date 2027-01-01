@@ -186,7 +186,10 @@ fun AddRow(
     )
 }
 
-/** compact: a smaller row with one line of text, for the cards. */
+/**
+ * compact: a smaller row with one line of text, for the cards. There only the checkbox ticks,
+ * so a tap on the text goes to the card and opens the list. Otherwise the whole row ticks.
+ */
 @Composable
 fun ItemRow(
     item: Item,
@@ -197,27 +200,33 @@ fun ItemRow(
     onDelete: (() -> Unit)? = null,
     compact: Boolean = false
 ) {
+    // No ripple, and a plain icon instead of Checkbox, because Checkbox always animates.
+    val tickOnTap = Modifier.toggleable(
+        value = isDone,
+        interactionSource = null,
+        indication = null,
+        role = Role.Checkbox,
+        onValueChange = onDoneChange
+    )
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        // No ripple, and a plain icon instead of Checkbox, because Checkbox always animates.
-        modifier = modifier.toggleable(
-            value = isDone,
-            interactionSource = null,
-            indication = null,
-            role = Role.Checkbox,
-            onValueChange = onDoneChange
-        )
+        modifier = if (compact) modifier else modifier.then(tickOnTap)
     ) {
         Icon(
             painter = painterResource(if (isDone) R.drawable.ic_checked else R.drawable.ic_unchecked),
-            contentDescription = null,
+            // For screen readers. In the big row the text already belongs to the checkbox.
+            contentDescription = if (compact) item.text else null,
             tint = if (isDone) {
                 MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = if (compact) {
-                Modifier.padding(start = 10.dp, top = 7.dp, end = 8.dp, bottom = 7.dp).size(16.dp)
+                // tickOnTap is first, so the space around the icon ticks too.
+                tickOnTap
+                    .padding(start = 10.dp, top = 7.dp, end = 8.dp, bottom = 7.dp)
+                    .size(16.dp)
             } else {
                 Modifier.padding(12.dp)
             }

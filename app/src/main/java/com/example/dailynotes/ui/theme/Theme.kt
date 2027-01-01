@@ -29,6 +29,9 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = ActiveGrey,
     onSecondaryContainer = BrightGrey,
 
+    // Saturday and Sunday
+    tertiary = PaleGrey,
+
     outline = DimGrey,
     outlineVariant = LineGrey, // HorizontalDivider
 

@@ -58,6 +58,7 @@ class ScreensTest {
         }
     )
     private val addedNames = mutableListOf<String>()
+    private var opened: Block? = null
     private var isDeleted = false
     private var edited: Pair<String, Set<DayOfWeek>>? = null
     private var isSearchOpen = false
@@ -88,7 +89,7 @@ class ScreensTest {
                 showAddChoices = showAddChoices,
                 onShowAddChoicesChange = { showAddChoices = it },
                 onAddBlock = { title, isNote -> addedNames.add(if (isNote) "note $title" else title) },
-                onOpenBlock = {},
+                onOpenBlock = { opened = it },
                 onDoneChange = ::setDone
             )
         }
@@ -135,8 +136,23 @@ class ScreensTest {
         showGrid()
         compose.onNodeWithText("0/4").assertIsDisplayed()
 
-        compose.onNodeWithText("One").performClick()
+        compose.onNodeWithContentDescription("One").performClick()
         compose.onNodeWithText("1/4").assertIsDisplayed()
+    }
+
+    @Test
+    fun onACardOnlyTheCheckboxTicksAndTheTextOpensTheList() {
+        showGrid()
+        val checkbox = compose.onNodeWithContentDescription("Two")
+        val box = checkbox.fetchSemanticsNode().boundsInRoot
+
+        checkbox.performClick().assertIsOn()
+        assertEquals(null, opened)
+
+        // On the name of the task, right of its checkbox.
+        compose.onRoot().performTouchInput { click(Offset(box.right + box.width, box.center.y)) }
+        checkbox.assertIsOn()
+        assertEquals(morning, opened)
     }
 
     @Test
@@ -181,7 +197,7 @@ class ScreensTest {
         compose.onNodeWithContentDescription("New list or note").performClick()
         val newNote = compose.onNodeWithContentDescription("New note").assertIsDisplayed()
         // On top of a task, which must not be ticked.
-        val task = compose.onNodeWithText("One").fetchSemanticsNode().boundsInRoot.center
+        val task = compose.onNodeWithContentDescription("One").fetchSemanticsNode().boundsInRoot.center
         compose.onRoot().performTouchInput { click(task) }
 
         newNote.assertDoesNotExist()
@@ -504,19 +520,19 @@ class ScreensTest {
     @Test
     fun viewButtonSwitchesBetweenSquaresAndFullWidth() {
         showGrid()
-        // A task gets the width of its card.
-        fun taskWidth() = compose.onNodeWithText("One").fetchSemanticsNode().size.width
-        val inSquare = taskWidth()
+        // The texts of a card belong to the card.
+        fun cardWidth() = compose.onNodeWithText("One").fetchSemanticsNode().size.width
+        val inSquare = cardWidth()
 
         compose.onNodeWithContentDescription("Show full width").performClick()
         compose.waitForIdle()
-        assertTrue(taskWidth() > inSquare * 1.5)
+        assertTrue(cardWidth() > inSquare * 1.5)
         compose.onNodeWithText("Four").assertDoesNotExist()
-        compose.onNodeWithText("One").performClick().assertIsOn()
+        compose.onNodeWithContentDescription("One").performClick().assertIsOn()
 
         compose.onNodeWithContentDescription("Show squares").performClick()
         compose.waitForIdle()
-        assertEquals(inSquare, taskWidth())
+        assertEquals(inSquare, cardWidth())
     }
 
     @Test

@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,7 +54,10 @@ fun EditListDialog(
     }
 }
 
-/** Seven small buttons, Monday to Sunday. The last day that is on can't be turned off. */
+/**
+ * Seven small buttons, Monday to Sunday. The weekend stands a bit apart and has its own grey.
+ * The last day that is on can't be turned off.
+ */
 @Composable
 private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> Unit) {
     Row(
@@ -61,7 +66,11 @@ private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
     ) {
         for (day in DayOfWeek.entries) {
             val isOn = day in days
+            val isWeekend = day >= DayOfWeek.SATURDAY
             val colors = MaterialTheme.colorScheme
+            val onColor = if (isWeekend) colors.tertiary else colors.primary
+
+            if (day == DayOfWeek.SATURDAY) Spacer(Modifier.width(4.dp))
 
             Box(
                 contentAlignment = Alignment.Center,
@@ -69,7 +78,7 @@ private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
                     .weight(1f)
                     .height(36.dp)
                     .clip(MaterialTheme.shapes.small)
-                    .background(if (isOn) colors.primary else colors.surfaceVariant)
+                    .background(if (isOn) onColor else colors.surfaceVariant)
                     .toggleable(
                         value = isOn,
                         interactionSource = null,
@@ -80,14 +89,14 @@ private fun DayButtons(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
                             if (newDays.isNotEmpty()) onDaysChange(newDays)
                         }
                     )
-                    // Two days have a T and two an S, so screen readers get the full name.
+                    // Screen readers get the full name.
                     .semantics {
                         contentDescription = day.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
                     }
             ) {
                 Text(
-                    // NARROW: only the first letter.
-                    text = day.getDisplayName(TextStyle.NARROW, Locale.ENGLISH),
+                    // SHORT is "Mon", and two letters are enough.
+                    text = day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(2),
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isOn) colors.onPrimary else colors.onSurfaceVariant
                 )
