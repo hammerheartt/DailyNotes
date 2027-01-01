@@ -29,11 +29,12 @@ fun ToolRow(
     onOrderChange: (BlockOrder) -> Unit,
     isWide: Boolean,
     onSwitchView: () -> Unit,
-    onOpenSearch: () -> Unit
+    onOpenSearch: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
         horizontalArrangement = Arrangement.End,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         SortButton(order = order, onOrderChange = onOrderChange)
         // Shows the view that you get with a tap, not the one you have.

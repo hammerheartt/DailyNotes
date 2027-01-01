@@ -59,6 +59,7 @@ class ScreensTest {
     private var isDeleted = false
     private var isSearchOpen = false
     private var isWide by mutableStateOf(false)
+    private var showAddChoices by mutableStateOf(false)
     private var order by mutableStateOf(BlockOrder.CHANGED)
     private val messageBar = SnackbarHostState()
 
@@ -81,6 +82,8 @@ class ScreensTest {
                 isWide = isWide,
                 onSwitchView = { isWide = !isWide },
                 onOpenSearch = { isSearchOpen = true },
+                showAddChoices = showAddChoices,
+                onShowAddChoicesChange = { showAddChoices = it },
                 onAddBlock = { title, isNote -> addedNames.add(if (isNote) "note $title" else title) },
                 onOpenBlock = {},
                 onDoneChange = ::setDone
@@ -183,6 +186,19 @@ class ScreensTest {
     }
 
     @Test
+    fun toolsAboveTheGridCloseTheChoicesToo() {
+        showGrid(BlockTab.GENERAL)
+
+        compose.onNodeWithContentDescription("New list or note").performClick()
+        compose.onNodeWithContentDescription("New note").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sort").performClick()
+
+        compose.onNodeWithContentDescription("New note").assertDoesNotExist()
+        // The touch still does its normal job.
+        compose.onNodeWithText("Last changed").assertIsDisplayed()
+    }
+
+    @Test
     fun tapOnTheTextTicksTheTask() {
         showList()
 
@@ -266,6 +282,37 @@ class ScreensTest {
         assertTrue(items.all { it.lastDone == null })
     }
 
+    /** In a short list there is free space under the last task. The dragged one must not go there. */
+    @Test
+    fun draggedTaskStaysBetweenTheFirstAndTheLast() {
+        showList()
+        val first = placeOf("One").y
+        val last = placeOf("Four").y
+        // While a task is held, every frame asks for the next one, so the test must not wait for the end.
+        compose.mainClock.autoAdvance = false
+
+        fun holdAt(distance: Float) {
+            compose.onRoot().performTouchInput { moveBy(Offset(0f, distance)) }
+            compose.mainClock.advanceTimeBy(1000)
+        }
+
+        compose.onRoot().performTouchInput {
+            down(Offset(centerX, first + 20))
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            move()
+        }
+        holdAt(5000f)
+        // Not exactly the same, because the held task is a bit bigger.
+        assertEquals(last, placeOf("One").y, 10f)
+
+        holdAt(-9000f)
+        assertEquals(first, placeOf("One").y, 10f)
+
+        compose.onRoot().performTouchInput { up() }
+        finishAnimation()
+        assertEquals(listOf("One", "Two", "Three", "Four"), items.map { it.text })
+    }
+
     @Test
     fun holdingWithoutMovingChangesNothing() {
         showList()
@@ -312,6 +359,8 @@ class ScreensTest {
                             isWide = false,
                             onSwitchView = {},
                             onOpenSearch = {},
+                            showAddChoices = false,
+                            onShowAddChoicesChange = {},
                             onAddBlock = { _, _ -> },
                             onOpenBlock = {},
                             onDoneChange = { _, _ -> }

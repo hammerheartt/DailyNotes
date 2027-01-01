@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,11 +65,19 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 @Composable
 fun Modifier.closeKeyboardOnTouch(): Modifier {
     val focusManager = LocalFocusManager.current
-    return pointerInput(focusManager) {
+    return onAnyTouch { focusManager.clearFocus() }
+}
+
+/** Runs action when a finger touches anything here. The touch still does its normal job. */
+@Composable
+fun Modifier.onAnyTouch(action: () -> Unit): Modifier {
+    // pointerInput keeps running, so without this it would only know the first action.
+    val currentAction by rememberUpdatedState(action)
+    return pointerInput(Unit) {
         awaitEachGesture {
             // Initial: we see the touch before the buttons inside do, and we don't use it up.
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            focusManager.clearFocus()
+            currentAction()
         }
     }
 }

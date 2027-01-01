@@ -15,7 +15,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = DarkGrey,
     onSurface = BrightGrey,
 
-    // Cards, text fields, the tab bar and the Paused bar
+    // Cards and text fields
     surfaceContainerHighest = MediumGrey,
     surfaceVariant = MediumGrey,
     onSurfaceVariant = SoftGrey,
@@ -24,7 +24,7 @@ private val DarkColors = darkColorScheme(
     primary = BrightGrey,
     onPrimary = NearBlack,
 
-    // The selected tab
+    // The sort menu, a task that is being dragged
     secondary = BrightGrey,
     secondaryContainer = ActiveGrey,
     onSecondaryContainer = BrightGrey,

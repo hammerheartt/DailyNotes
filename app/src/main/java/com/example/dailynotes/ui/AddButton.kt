@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,27 +40,28 @@ val ADD_BUTTON_SPACE = 88.dp
 /**
  * The round "+" in the bottom right corner of its area. It asks for the name in a small window.
  * With canAddNote it first shows two choices in the same corner: list or note.
+ * showChoices lives in MainScreen, because a touch on the bottom bar must close them too.
  */
 @Composable
 fun AddButton(
     canAddNote: Boolean,
+    showChoices: Boolean,
+    onShowChoicesChange: (Boolean) -> Unit,
     isTaken: (String) -> Boolean,
     onAdd: (title: String, isNote: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Not saved, so the choices are closed when you come back from another screen.
-    var showChoices by remember { mutableStateOf(false) }
     var showDialog by rememberSaveable { mutableStateOf(false) }
     var isNote by rememberSaveable { mutableStateOf(false) }
 
     fun askName(forNote: Boolean) {
         isNote = forNote
-        showChoices = false
+        onShowChoicesChange(false)
         showDialog = true
     }
 
     Box(contentAlignment = Alignment.BottomEnd, modifier = modifier) {
-        BackHandler(enabled = showChoices) { showChoices = false }
+        BackHandler(enabled = showChoices) { onShowChoicesChange(false) }
         // Darkens the lists. A tap anywhere next to the choices closes them.
         AnimatedVisibility(
             visible = showChoices,
@@ -76,7 +76,7 @@ fun AddButton(
                         interactionSource = null,
                         indication = null,
                         onClickLabel = "Close",
-                        onClick = { showChoices = false }
+                        onClick = { onShowChoicesChange(false) }
                     )
             )
         }
@@ -92,7 +92,7 @@ fun AddButton(
         }
         CornerVisibility(visible = !showChoices) {
             FloatingActionButton(
-                onClick = { if (canAddNote) showChoices = true else askName(forNote = false) },
+                onClick = { if (canAddNote) onShowChoicesChange(true) else askName(forNote = false) },
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

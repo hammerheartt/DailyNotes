@@ -1,24 +1,13 @@
 package com.example.dailynotes.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,16 +18,13 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.example.dailynotes.R
 import com.example.dailynotes.data.Block
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
@@ -66,6 +52,8 @@ fun MainScreen(viewModel: MainViewModel) {
     var showSearch by rememberSaveable { mutableStateOf(false) }
     // Lives here, so it is still there when you come back from a result.
     var searchText by rememberSaveable { mutableStateOf("") }
+    // "New list" and "New note", after a tap on the "+" in General.
+    var showAddChoices by remember { mutableStateOf(false) }
 
     var today by remember { mutableStateOf(LocalDate.now()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -101,14 +89,15 @@ fun MainScreen(viewModel: MainViewModel) {
         },
         bottomBar = {
             BottomBar(
-                // Settings and search belong to no tab, so then none is highlighted.
-                selected = when {
+                // Search belongs to no tab, so then nothing is highlighted.
+                selectedTab = when {
                     showSettings -> null
                     openBlock != null -> openBlock.tab
                     showSearch -> null
                     else -> tab
                 },
-                onSelect = {
+                isSettingsOpen = showSettings,
+                onSelectTab = {
                     tab = it
                     openBlockId = null
                     showSettings = false
@@ -119,11 +108,9 @@ fun MainScreen(viewModel: MainViewModel) {
                     showSettings = true
                     showSearch = false
                 },
-                // navigationBarsPadding: stay above Android's own buttons.
                 modifier = Modifier
                     .closeKeyboardOnTouch()
-                    .navigationBarsPadding()
-                    .padding(12.dp)
+                    .onAnyTouch { showAddChoices = false }
             )
         }
     ) { innerPadding ->
@@ -132,6 +119,7 @@ fun MainScreen(viewModel: MainViewModel) {
         val modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
+            .padding(bottom = 12.dp)
             .popIn(
                 key = when {
                     showSettings -> "settings"
@@ -180,6 +168,8 @@ fun MainScreen(viewModel: MainViewModel) {
                         showSearch = true
                         searchText = ""
                     },
+                    showAddChoices = showAddChoices,
+                    onShowAddChoicesChange = { showAddChoices = it },
                     onAddBlock = { title, isNote ->
                         val note = if (isNote) "" else null
                         viewModel.addBlock(Block(title = title, tab = tab, note = note))
@@ -224,59 +214,5 @@ fun SaveableStateHolder.KeepTab(tab: BlockTab, content: @Composable () -> Unit) 
     // key: without it Compose reuses the screen of the other tab, and the position gets lost.
     key(tab) {
         SaveableStateProvider(tab, content)
-    }
-}
-
-/** The tabs in the middle and the settings gear on the right. */
-@Composable
-fun BottomBar(
-    selected: BlockTab?,
-    onSelect: (BlockTab) -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        // As wide as the gear's side, so the tabs stay in the center.
-        Spacer(modifier = Modifier.weight(1f))
-        TabBar(selected = selected, onSelect = onSelect, modifier = Modifier.weight(4f))
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
-            IconAction(R.drawable.ic_settings, "Settings", onOpenSettings)
-        }
-    }
-}
-
-/** One pill, split into a half for each tab. */
-@Composable
-fun TabBar(selected: BlockTab?, onSelect: (BlockTab) -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-
-    Surface(
-        shape = CircleShape,
-        color = colors.surfaceVariant,
-        modifier = modifier
-    ) {
-        Row(modifier = Modifier.height(52.dp)) {
-            for (tab in BlockTab.entries) {
-                val isSelected = tab == selected
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(if (isSelected) colors.secondaryContainer else colors.surfaceVariant)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(tab) }
-                        )
-                ) {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant
-                    )
-                }
-            }
-        }
     }
 }

@@ -22,7 +22,7 @@ val Typography = Typography(
         fontSize = 18.sp,
         lineHeight = 24.sp
     ),
-    // Title of a card, tabs, rows in Settings
+    // Title of a card, rows in Settings
     titleMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
@@ -39,5 +39,11 @@ val Typography = Typography(
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp
+    ),
+    // Names under the icons of the bottom bar
+    labelSmall = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 16.sp
     )
 )

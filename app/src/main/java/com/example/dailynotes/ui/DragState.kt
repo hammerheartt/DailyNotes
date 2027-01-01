@@ -86,7 +86,7 @@ class DragState(val listState: LazyListState) {
         val id = draggedId ?: return
         val edgeRow = findRow(id) ?: return
 
-        // Not 0 only if the finger is above or below the list. Further outside is faster.
+        // Not 0 only if the finger is above or below the rows. Further outside is faster.
         val outside = wantedTop - topOf(edgeRow)
         if (outside != 0f) {
             listState.dispatchRawDelta((outside * 60).coerceIn(-maxSpeed, maxSpeed) * seconds)
@@ -141,12 +141,17 @@ class DragState(val listState: LazyListState) {
     private fun findRow(id: Int?): LazyListItemInfo? =
         listState.layoutInfo.visibleItemsInfo.find { it.key == id }
 
-    /** wantedTop, but the row never leaves the list. */
+    /** wantedTop, but the row stays between the first and the last row, and on the screen. */
     private fun topOf(row: LazyListItemInfo): Float {
         val layout = listState.layoutInfo
+        val firstRow = layout.visibleItemsInfo.first()
+        val lastRow = layout.visibleItemsInfo.last()
+        // The viewport is the free space for the list. A short list ends before it does.
+        val start = maxOf(firstRow.offset, layout.viewportStartOffset)
+        val end = minOf(lastRow.offset + lastRow.size, layout.viewportEndOffset)
         return wantedTop
-            .coerceAtMost((layout.viewportEndOffset - row.size).toFloat())
-            .coerceAtLeast(layout.viewportStartOffset.toFloat())
+            .coerceAtMost((end - row.size).toFloat())
+            .coerceAtLeast(start.toFloat())
     }
 }
 

@@ -72,6 +72,8 @@ fun BlocksScreen(
     isWide: Boolean,
     onSwitchView: () -> Unit,
     onOpenSearch: () -> Unit,
+    showAddChoices: Boolean,
+    onShowAddChoicesChange: (Boolean) -> Unit,
     onAddBlock: (title: String, isNote: Boolean) -> Unit,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
@@ -92,7 +94,8 @@ fun BlocksScreen(
                 onOrderChange = onOrderChange,
                 isWide = isWide,
                 onSwitchView = onSwitchView,
-                onOpenSearch = onOpenSearch
+                onOpenSearch = onOpenSearch,
+                modifier = Modifier.onAnyTouch { onShowAddChoicesChange(false) }
             )
 
             // weight: takes all the space that the other parts leave free.
@@ -113,6 +116,8 @@ fun BlocksScreen(
                 // Drawn over the grid. Only General can have notes.
                 AddButton(
                     canAddNote = tab == BlockTab.GENERAL,
+                    showChoices = showAddChoices,
+                    onShowChoicesChange = onShowAddChoicesChange,
                     isTaken = { name -> blocks.hasTitle(name, tab) },
                     onAdd = onAddBlock,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
