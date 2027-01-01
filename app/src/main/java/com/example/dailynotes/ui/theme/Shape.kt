@@ -10,7 +10,7 @@ val Shapes = Shapes(
     small = RoundedCornerShape(8.dp),
     // Cards, panels, menus
     medium = RoundedCornerShape(12.dp),
-    // Small windows, also the ones of the widget
+    // Small windows, also the ones of the widget, and the "+"
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(16.dp)
 )

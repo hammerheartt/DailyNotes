@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -39,7 +38,7 @@ import com.example.dailynotes.data.MAX_BLOCK_TITLE_LENGTH
 val ADD_BUTTON_SPACE = 76.dp
 
 /**
- * The round "+" in the bottom right corner of its area. It asks for the name in a small window.
+ * The "+" in the bottom right corner of its area. It asks for the name in a small window.
  * With canAddNote it first shows two choices in the same corner: list or note.
  * showChoices lives in MainScreen, because a touch on the bottom bar must close them too.
  */
@@ -94,7 +93,7 @@ fun AddButton(
         CornerVisibility(visible = !showChoices) {
             FloatingActionButton(
                 onClick = { if (canAddNote) onShowChoicesChange(true) else askName(forNote = false) },
-                shape = CircleShape,
+                shape = MaterialTheme.shapes.large,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(16.dp).size(52.dp)
