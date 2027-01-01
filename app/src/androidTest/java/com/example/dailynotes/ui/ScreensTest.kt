@@ -14,8 +14,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockOrder
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.search
@@ -55,6 +58,7 @@ class ScreensTest {
     private var isDeleted = false
     private var isSearchOpen = false
     private var isWide by mutableStateOf(false)
+    private var order by mutableStateOf(BlockOrder.CHANGED)
     private val messageBar = SnackbarHostState()
 
     private fun setDone(item: Item, isDone: Boolean) {
@@ -71,6 +75,8 @@ class ScreensTest {
                 today = today,
                 showPaused = false,
                 onShowPausedChange = {},
+                order = order,
+                onOrderChange = { order = it },
                 isWide = isWide,
                 onSwitchView = { isWide = !isWide },
                 onOpenSearch = { isSearchOpen = true },
@@ -300,6 +306,8 @@ class ScreensTest {
                             today = today,
                             showPaused = false,
                             onShowPausedChange = {},
+                            order = order,
+                            onOrderChange = {},
                             isWide = false,
                             onSwitchView = {},
                             onOpenSearch = {},
@@ -330,6 +338,26 @@ class ScreensTest {
 
         blocks = listOf(Block(id = 31, title = "New")) + blocks
         compose.onNodeWithText("New").assertIsDisplayed()
+
+        // Another order goes to the top, even if the first card stays the same.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        order = BlockOrder.NAME
+        compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun sortMenuMarksTheOrderAndChangesIt() {
+        showGrid()
+        val sort = compose.onNodeWithContentDescription("Sort")
+
+        sort.performClick()
+        compose.onNode(hasText("Last changed") and hasContentDescription("Selected")).assertIsDisplayed()
+        compose.onNodeWithText("Name").performClick()
+        compose.onNodeWithText("Name").assertDoesNotExist()
+        assertEquals(BlockOrder.NAME, order)
+
+        sort.performClick()
+        compose.onNode(hasText("Name") and hasContentDescription("Selected")).assertIsDisplayed()
     }
 
     @Test

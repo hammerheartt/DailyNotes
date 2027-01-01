@@ -59,6 +59,22 @@ class ModelsTest {
     }
 
     @Test
+    fun blocksCanBeSortedInThreeOrders() {
+        // As they come from the database: the last changed one is first.
+        val blocks = listOf(
+            Block(id = 2, title = "work"),
+            Block(id = 4, title = "Évening"),
+            Block(id = 1, title = "Food"),
+            Block(id = 3, title = "apples")
+        )
+        fun ids(order: BlockOrder) = blocks.sortedFor(order).map { it.id }
+
+        assertEquals(listOf(2, 4, 1, 3), ids(BlockOrder.CHANGED))
+        assertEquals(listOf(3, 4, 1, 2), ids(BlockOrder.NAME))
+        assertEquals(listOf(4, 3, 2, 1), ids(BlockOrder.ADDED))
+    }
+
+    @Test
     fun searchLooksInTitlesTasksAndNotes() {
         val note = Block(id = 3, title = "Ideas", tab = BlockTab.GENERAL, note = "Bread\nmilk shake")
         val milk = Block(id = 4, title = "Milk", isActive = false)

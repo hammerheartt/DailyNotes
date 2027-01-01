@@ -44,6 +44,7 @@ import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.hasTitle
 import com.example.dailynotes.data.search
+import com.example.dailynotes.data.sortedFor
 import com.example.dailynotes.widget.redrawWidgets
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -153,11 +154,15 @@ fun MainScreen(viewModel: MainViewModel) {
             savedTabs.KeepTab(tab) {
                 BlocksScreen(
                     tab = tab,
-                    blocks = allBlocks.filter { it.tab == tab },
+                    blocks = remember(allBlocks, viewModel.order) {
+                        allBlocks.filter { it.tab == tab }.sortedFor(viewModel.order)
+                    },
                     allItems = allItems,
                     today = today,
                     showPaused = showPaused,
                     onShowPausedChange = { showPaused = it },
+                    order = viewModel.order,
+                    onOrderChange = { viewModel.changeOrder(it) },
                     isWide = viewModel.isWide,
                     onSwitchView = { viewModel.switchView() },
                     onOpenSearch = {

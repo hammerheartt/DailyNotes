@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.dailynotes.data.AppDatabase
 import com.example.dailynotes.data.Backup
 import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockOrder
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.widget.redrawWidgets
 import kotlinx.coroutines.NonCancellable
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 private const val IS_WIDE = "isWide"
+private const val ORDER = "order"
 
 /**
  * The data of the app and everything that changes it. MainScreen only shows it.
@@ -44,6 +46,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun switchView() {
         isWide = !isWide
         settings.edit { putBoolean(IS_WIDE, isWide) }
+    }
+
+    /** The order of the blocks in both tabs. Only changeOrder changes it. */
+    var order by mutableStateOf(
+        BlockOrder.entries.find { it.name == settings.getString(ORDER, null) } ?: BlockOrder.CHANGED
+    )
+        private set
+
+    fun changeOrder(newOrder: BlockOrder) {
+        order = newOrder
+        settings.edit { putString(ORDER, newOrder.name) }
     }
 
     fun addBlock(block: Block) = save { dao.addBlock(block) }

@@ -1,6 +1,5 @@
 package com.example.dailynotes.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.dailynotes.R
 import com.example.dailynotes.data.Block
+import com.example.dailynotes.data.BlockOrder
 import com.example.dailynotes.data.BlockTab
 import com.example.dailynotes.data.Item
 import com.example.dailynotes.data.hasTitle
@@ -61,6 +61,8 @@ fun BlocksScreen(
     today: LocalDate,
     showPaused: Boolean,
     onShowPausedChange: (Boolean) -> Unit,
+    order: BlockOrder,
+    onOrderChange: (BlockOrder) -> Unit,
     isWide: Boolean,
     onSwitchView: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -79,7 +81,13 @@ fun BlocksScreen(
 
         Column {
             // Outside of the grid, so it stays visible while the grid scrolls.
-            ToolRow(isWide = isWide, onSwitchView = onSwitchView, onOpenSearch = onOpenSearch)
+            ToolRow(
+                order = order,
+                onOrderChange = onOrderChange,
+                isWide = isWide,
+                onSwitchView = onSwitchView,
+                onOpenSearch = onOpenSearch
+            )
 
             // weight: takes all the space that the other parts leave free.
             Box(modifier = Modifier.weight(1f)) {
@@ -88,6 +96,7 @@ fun BlocksScreen(
                         blocks = activeBlocks,
                         itemsByBlock = itemsByBlock,
                         today = today,
+                        order = order,
                         isWide = isWide,
                         onOpenBlock = onOpenBlock,
                         onDoneChange = onDoneChange,
@@ -128,6 +137,7 @@ fun BlocksScreen(
                             blocks = pausedBlocks,
                             itemsByBlock = itemsByBlock,
                             today = today,
+                            order = order,
                             isWide = isWide,
                             onOpenBlock = onOpenBlock,
                             onDoneChange = onDoneChange
@@ -136,23 +146,6 @@ fun BlocksScreen(
                 }
             }
         }
-    }
-}
-
-/** The tools above the grid, on the right side. */
-@Composable
-private fun ToolRow(isWide: Boolean, onSwitchView: () -> Unit, onOpenSearch: () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.End,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        // Shows the view that you get with a tap, not the one you have.
-        if (isWide) {
-            IconAction(R.drawable.ic_view_squares, "Show squares", onSwitchView)
-        } else {
-            IconAction(R.drawable.ic_view_wide, "Show full width", onSwitchView)
-        }
-        IconAction(R.drawable.ic_search, "Search", onOpenSearch)
     }
 }
 
@@ -178,12 +171,16 @@ fun PausedBar(count: Int, isOpen: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** isWide: one card per row, as high as its content. Otherwise two per row, all the same size. */
+/**
+ * isWide: one card per row, as high as its content. Otherwise two per row, all the same size.
+ * blocks are already sorted. order is only needed to scroll to the top when it changes.
+ */
 @Composable
 fun BlockGrid(
     blocks: List<Block>,
     itemsByBlock: Map<Int, List<Item>>,
     today: LocalDate,
+    order: BlockOrder,
     isWide: Boolean,
     onOpenBlock: (Block) -> Unit,
     onDoneChange: (Item, Boolean) -> Unit,
@@ -194,12 +191,12 @@ fun BlockGrid(
     val gridState = rememberLazyGridState()
 
     // Without this the grid stays on the card it was showing, and a new first card is hidden above.
-    // The last first card is saved, so coming back from a list or search does not scroll.
-    val firstId = blocks.firstOrNull()?.id
-    var lastFirstId by rememberSaveable { mutableStateOf(firstId) }
-    LaunchedEffect(firstId) {
-        if (firstId != lastFirstId) {
-            lastFirstId = firstId
+    // The last top is saved, so coming back from a list or search does not scroll.
+    val top = Pair(order, blocks.firstOrNull()?.id)
+    var lastTop by rememberSaveable { mutableStateOf(top) }
+    LaunchedEffect(top) {
+        if (top != lastTop) {
+            lastTop = top
             gridState.scrollToItem(0)
         }
     }

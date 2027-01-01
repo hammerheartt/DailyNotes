@@ -4,6 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import java.text.Collator
 import java.time.LocalDate
 
 const val MAX_BLOCK_TITLE_LENGTH = 30
@@ -60,6 +61,20 @@ data class Item(
 /** Block names are unique inside a tab. When renaming, exceptId is the block that gets the new name. */
 fun List<Block>.hasTitle(title: String, tab: BlockTab, exceptId: Int? = null): Boolean =
     any { it.tab == tab && it.id != exceptId && it.title.equals(title, ignoreCase = true) }
+
+/** label is the name on the screen. The settings store the other name, so don't rename those. */
+enum class BlockOrder(val label: String) {
+    CHANGED("Last changed"), NAME("Name"), ADDED("Date added")
+}
+
+fun List<Block>.sortedFor(order: BlockOrder): List<Block> = when (order) {
+    // The database already gives them in this order.
+    BlockOrder.CHANGED -> this
+    // Collator knows the alphabet of the phone's language: upper/lower case and letters like é.
+    BlockOrder.NAME -> sortedWith(compareBy(Collator.getInstance()) { it.title })
+    // A newer block always has a higher id.
+    BlockOrder.ADDED -> sortedByDescending { it.id }
+}
 
 /** A list or note that was found. lines are its tasks, or the lines of the note, that have the text. */
 data class SearchResult(val block: Block, val lines: List<String>)
